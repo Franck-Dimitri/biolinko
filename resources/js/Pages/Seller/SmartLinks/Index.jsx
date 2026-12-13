@@ -7,6 +7,7 @@ import { Copy, Eye, Link2, Minus, Package, Plus, ShoppingBag, Trash2, TrendingUp
 import { WhatsappIcon } from '@/Components/UI/BrandIcons';
 import { Badge, Button, SubPage, Empty, Field, PageHeader, PlanLock, SearchInput, Stat, Tabs, fcfa, fieldClass, reveal, shortDate } from '@/Components/Dashboard/UI';
 import { storeDomainEnabled, storeUrl } from '@/Components/Storefront/storeUrl';
+import { currencySymbol } from '@/money';
 
 // Lien de paiement : sur le domaine de la boutique en production, sinon sur le site
 const linkUrl = (code, slug) => (storeDomainEnabled() && slug ? storeUrl(slug, `/pay/${code}`) : `${window.location.origin}/pay/${code}`);
@@ -93,7 +94,7 @@ function NewLinkDialog({ open, onClose, products }) {
                         <div className="flex gap-2">
                             <input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" className={fieldClass} />
                             <select value={discountType} onChange={(e) => setDiscountType(e.target.value)} className={`${fieldClass} w-28`}>
-                                <option value="fixed">FCFA</option><option value="percent">%</option>
+                                <option value="fixed">{currencySymbol()}</option><option value="percent">%</option>
                             </select>
                         </div>
                     </Field>

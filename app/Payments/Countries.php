@@ -2,6 +2,7 @@
 
 namespace App\Payments;
 
+use App\Models\User;
 use InvalidArgumentException;
 
 /**
@@ -79,6 +80,61 @@ class Countries
     public static function minOrder(string $code): int
     {
         return (int) (config('payments.countries.'.strtoupper($code).'.min_order') ?? config('payments.min_order'));
+    }
+
+    /** Retrait minimum dans la devise du pays. */
+    public static function minWithdrawal(string $code): int
+    {
+        return (int) (config('payments.countries.'.strtoupper($code).'.min_withdrawal') ?? config('payments.min_withdrawal'));
+    }
+
+    /** Prix mensuel d'une formule dans la devise du pays (prix FCFA de User::PLAN_PRICES à défaut). */
+    public static function planPrice(string $code, string $plan): int
+    {
+        $plan = strtolower($plan);
+        if ($plan === 'starter') {
+            return 0;
+        }
+
+        return (int) (config('payments.countries.'.strtoupper($code).'.plan_prices.'.$plan) ?? User::PLAN_PRICES[$plan] ?? 0);
+    }
+
+    /** @return array<string, int> prix mensuels de toutes les formules dans la devise du pays */
+    public static function planPrices(string $code): array
+    {
+        return collect(array_keys(User::PLAN_PRICES))->mapWithKeys(fn ($p) => [$p => static::planPrice($code, $p)])->all();
+    }
+
+    /** Symbole affiché d'une devise (XAF et XOF => FCFA, GHS => GH₵…). */
+    public static function symbol(?string $currency): string
+    {
+        $currency = strtoupper((string) ($currency ?: 'XAF'));
+        foreach (config('payments.countries') as $c) {
+            if ($c['currency'] === $currency) {
+                return $c['symbol'] ?? $currency;
+            }
+        }
+
+        return $currency;
+    }
+
+    /** Montant lisible dans une devise : « 7 000 FCFA », « 62,50 GH₵ » (décimales seulement si utiles). */
+    public static function money(float|int|string|null $amount, ?string $currency = 'XAF'): string
+    {
+        $amount = (float) $amount;
+        $decimals = (abs($amount - round($amount)) >= 0.005) ? 2 : 0;
+
+        return number_format($amount, $decimals, ',', ' ').' '.static::symbol($currency);
+    }
+
+    /** Pays ouverts, pour les formulaires (inscription, numéros) : code, nom, indicatif, devise. */
+    public static function forForms(): array
+    {
+        return collect(static::enabled())->map(fn ($c) => [
+            'code' => $c['code'], 'name' => $c['name'], 'dial' => $c['dial'], 'digits' => (array) $c['digits'],
+            'currency' => $c['currency'], 'symbol' => $c['symbol'] ?? $c['currency'],
+            'operators' => array_keys($c['operators']), 'prefixes' => $c['prefixes'] ?? (object) [],
+        ])->values()->all();
     }
 
     /** Montant en unités mineures de la devise (ex. 10 GHS => 1000). */

@@ -1,6 +1,6 @@
 @php
-    $money = fn ($n) => number_format((float) $n, 0, ',', ' ').' FCFA';
-    $operator = ['MTN' => 'MTN Mobile Money', 'ORANGE' => 'Orange Money'][strtoupper((string) $order->payment_operator)] ?? 'Mobile Money';
+    $money = fn ($n) => \App\Payments\Countries::money($n, $order->currency);
+    $operator = $order->payment_operator ? \App\Payments\Countries::operatorLabel((string) $order->payment_operator) : 'Mobile Money';
     $heading = 'Nouvelle commande de '.$order->customer_name;
     $preheader = $order->customer_name.' a payé '.$money($order->total_client).' sur '.$theme['name'].'.';
     $phone = $order->customer_whatsapp ?: $order->customer_phone;

@@ -65,8 +65,8 @@ class WalletController extends Controller
             ->merge($withdrawals->map(fn ($w) => [
                 'id' => 'w'.$w->id,
                 'type' => 'withdrawal',
-                'label' => 'Retrait vers '.($w->operator === 'ORANGE' ? 'Orange Money' : 'MTN MoMo'),
-                'detail' => $w->phone_number.((float) $w->fee > 0 ? ' · frais '.number_format((float) $w->fee, 0, ',', ' ').' FCFA' : ''),
+                'label' => 'Retrait vers '.Countries::operatorLabel((string) $w->operator),
+                'detail' => $w->phone_number.((float) $w->fee > 0 ? ' · frais '.Countries::money($w->fee, $store->currency) : ''),
                 'amount' => -1 * (float) $w->amount,
                 'status' => strtolower($w->status),
                 'date' => $w->created_at->toIso8601String(),
@@ -113,7 +113,7 @@ class WalletController extends Controller
                 'commission_paid' => (float) $paidOrders->sum('commission_amount'),
                 'this_month' => (float) $monthly->last()['total'],
                 'total_withdrawals' => (float) $completed->sum('amount'),
-                'min_withdrawal' => (int) config('payments.min_withdrawal'),
+                'min_withdrawal' => Countries::minWithdrawal($store->country ?: 'CM'),
                 'withdrawal_fee_percent' => (float) config('payments.withdrawal_fee_percent'),
             ],
             'defaultPhone' => Auth::user()->phone_whatsapp,
@@ -139,7 +139,7 @@ class WalletController extends Controller
         }
 
         $validated = $request->validate([
-            'amount' => ['required', 'integer', 'min:'.config('payments.min_withdrawal')],
+            'amount' => ['required', 'integer', 'min:'.Countries::minWithdrawal($store?->country ?: 'CM')],
         ]);
         // Les retraits partent uniquement vers le numéro enregistré, jamais vers un numéro saisi au moment du retrait
         $phone = $user->payout_phone;
@@ -178,7 +178,7 @@ class WalletController extends Controller
             return back()->withErrors(['amount' => 'Solde disponible insuffisant pour ce retrait.']);
         }
 
-        return redirect()->back()->with('message', 'Demande de retrait envoyée : vous recevrez '.number_format($amount - $fee, 0, ',', ' ').' FCFA. Vous serez notifié dès le virement.');
+        return redirect()->back()->with('message', 'Demande de retrait envoyée : vous recevrez '.Countries::money($amount - $fee, $store->currency).'. Vous serez notifié dès le virement.');
     }
 
     /** État de la vérification d'identité, pour le portefeuille et le tableau de bord. */

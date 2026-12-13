@@ -1,6 +1,6 @@
 import UpgradeHint from '@/Components/Dashboard/UpgradeHint';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import axios from 'axios';
@@ -8,6 +8,10 @@ import { toast } from 'sonner';
 import { AlertCircle, Check, Crown, RefreshCw, Smartphone } from 'lucide-react';
 import { OperatorLogo } from '@/Components/Landing/Illustrations';
 import { BackButton, Badge, Button, Card, CardHeader, SubPage, Empty, Field, PageHeader, Table, Tabs, fcfa, fieldClass, reveal, shortDate } from '@/Components/Dashboard/UI';
+import { currencySymbol } from '@/money';
+import { countryInfo, detectOperator, localDigits, phonePlaceholder } from '@/phone';
+
+const OPERATOR_LABELS = { MTN: 'MTN MoMo', ORANGE: 'Orange Money', AIRTEL: 'Airtel Money', MOOV: 'Moov Money', VODACOM: 'M-Pesa', FREE: 'Free Money', TELECEL: 'Telecel Cash', AIRTELTIGO: 'AirtelTigo Money' };
 
 const CYCLES = [[1, '1 mois', 0], [12, '1 an', 0.15], [24, '2 ans', 0.2]];
 const pricing = (monthly, months) => {
@@ -33,12 +37,14 @@ function Step({ n, title, children }) {
 }
 
 function PayDialog({ plan, cycle, setCycle, user, onClose, onStarted }) {
-    const [phone, setPhone] = useState((user.phone_whatsapp || '').replace(/\D/g, '').replace(/^237/, ''));
+    const { countries = [], storeCountry = 'CM' } = usePage().props;
+    const country = countryInfo(countries, storeCountry);
+    const [phone, setPhone] = useState(localDigits(user.phone_whatsapp, country));
     const [operator, setOperator] = useState(null);
     const [busy, setBusy] = useState(false);
     const [showFeatures, setShowFeatures] = useState(false);
     const [method, setMethod] = useState('momo');
-    const detected = /^(237)?6(9|4|5[5-9])/.test(phone.replace(/\D/g, '')) ? 'ORANGE' : 'MTN';
+    const detected = detectOperator(phone, country) || country.operators?.[0] || 'MTN';
     const op = operator || detected;
     useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, []);
     if (!plan) return null;
@@ -127,7 +133,7 @@ function PayDialog({ plan, cycle, setCycle, user, onClose, onStarted }) {
                             <p className="rounded-xl bg-[#F6F5F1] p-3 text-[14px] text-[#5F5E58]">{fcfa(p.total)} seront prélevés sur votre solde disponible. Activation immédiate, sans validation sur le téléphone.</p>
                         ) : (<>
                         <div className="grid grid-cols-2 gap-2">
-                            {[['MTN', 'MTN MoMo'], ['ORANGE', 'Orange Money']].map(([id, label]) => (
+                            {(country.operators || ['MTN', 'ORANGE']).map((id) => [id, OPERATOR_LABELS[id] || id]).map(([id, label]) => (
                                 <button key={id} type="button" aria-pressed={op === id} onClick={() => setOperator(id)}
                                     className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[14px] transition-colors ${op === id ? 'border-[#141412] bg-[#FFFBEA] font-medium' : 'border-black/[0.08] hover:border-black/25'}`}>
                                     <OperatorLogo op={id} className="h-7 w-7" /> {label}
@@ -137,8 +143,8 @@ function PayDialog({ plan, cycle, setCycle, user, onClose, onStarted }) {
                         <div className="mt-4">
                             <Field label="Numéro qui va payer" hint="Vous recevrez une demande de validation sur ce téléphone.">
                                 <div className="flex gap-2">
-                                    <span className="flex h-11 items-center rounded-xl border border-black/10 bg-[#F6F5F1] px-3 text-[15px] text-[#5F5E58]">+237</span>
-                                    <input type="tel" inputMode="numeric" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="6XX XX XX XX" className={fieldClass} />
+                                    <span className="flex h-11 items-center rounded-xl border border-black/10 bg-[#F6F5F1] px-3 text-[15px] text-[#5F5E58]">+{country.dial}</span>
+                                    <input type="tel" inputMode="numeric" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={phonePlaceholder(country)} className={fieldClass} />
                                 </div>
                             </Field>
                         </div>
@@ -319,7 +325,7 @@ export default function Index({ upgradeHint = null, user, plans = [], history = 
                                 <p className="mt-1 text-[14px] text-[#5F5E58]">{p.tagline}</p>
                                 <p className="mt-5 flex items-baseline gap-1.5 text-[#141412]">
                                     <span className="text-[34px] font-medium tracking-[-0.03em] tabular-nums">{pr.perMonth.toLocaleString('fr-FR')}</span>
-                                    <span className="text-[14px] text-[#5F5E58]">FCFA / mois</span>
+                                    <span className="text-[14px] text-[#5F5E58]">{currencySymbol()} / mois</span>
                                 </p>
                                 <p className="h-5 text-[13px] text-[#8B8A83]">{p.price > 0 && cycle > 1 ? `${fcfa(pr.total)} payés en une fois` : ''}</p>
                                 {p.price > 0 ? (

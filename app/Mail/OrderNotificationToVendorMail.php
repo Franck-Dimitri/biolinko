@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Payments\Countries;
 use App\Support\MailTheme;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -28,7 +29,7 @@ class OrderNotificationToVendorMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Nouvelle commande '.$this->order->tracking_code.' : '.number_format((float) $this->order->total_client, 0, ',', ' ').' FCFA',
+            subject: 'Nouvelle commande '.$this->order->tracking_code.' : '.Countries::money($this->order->total_client, $this->order->currency),
         );
     }
 

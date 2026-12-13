@@ -19,7 +19,9 @@ const PAYMENT_LOGOS = {
     MASTERCARD: ['/images/payments/mastercard.svg', '#FFFFFF', 'Mastercard', 'p-[14%]'],
 };
 
-export function OperatorLogo({ op, className = 'h-10 w-10' }) {
+export function OperatorLogo({ op: code, className = 'h-10 w-10' }) {
+    // Vodacom RD Congo encaisse via M-Pesa
+    const op = code === 'VODACOM' ? 'MPESA' : code;
     if (PAYMENT_LOGOS[op]) {
         const [src, bg, label, pad] = PAYMENT_LOGOS[op];
         return (
@@ -39,7 +41,11 @@ export function OperatorLogo({ op, className = 'h-10 w-10' }) {
         TIKTOK: [TiktokIcon, '#111111'],
         FACEBOOK: [FacebookIcon, '#1877F2'],
     };
-    const [Icon, bg] = brands[op] || brands.WHATSAPP;
+    // Opérateur sans logo (Telecel, AirtelTigo, Free…) : ses initiales plutôt qu'un logo d'une autre marque
+    if (!brands[op]) {
+        return <span className={`flex items-center justify-center rounded-lg border border-black/5 bg-[#F2F1EC] text-[10px] font-semibold text-[#3D3C37] ${className}`} aria-label={String(op || '')}>{String(op || '?').slice(0, 2)}</span>;
+    }
+    const [Icon, bg] = brands[op];
     return (
         <span className={`flex items-center justify-center rounded-lg text-white ${className}`} style={{ backgroundColor: bg }}>
             <Icon className="h-1/2 w-1/2" />

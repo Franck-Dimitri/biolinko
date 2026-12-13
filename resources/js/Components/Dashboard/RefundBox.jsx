@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { RotateCcw } from 'lucide-react';
 import { Badge, Button, Field, dateTime, fcfa, fieldClass } from '@/Components/Dashboard/UI';
+import { currencySymbol } from '@/money';
 
 const STATUS = { processing: ['En cours', 'warning'], completed: ['Envoyé', 'success'], failed: ['Échoué', 'danger'] };
 
@@ -60,7 +61,7 @@ export default function RefundBox({ order, endpoint, admin = false }) {
                     <Field label="Montant à rembourser" error={errors.amount} hint={`Maximum ${fcfa(refundable)}. Les frais de paiement payés par le client ne sont pas remboursés.`}>
                         <div className="relative">
                             <input type="number" min="1" max={refundable} inputMode="numeric" className={`${fieldClass} pr-16`} value={data.amount} onChange={(e) => setData('amount', e.target.value)} />
-                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[#5F5E58]">FCFA</span>
+                            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[#5F5E58]">{currencySymbol()}</span>
                         </div>
                     </Field>
                     <Field label="Raison" error={errors.reason}>

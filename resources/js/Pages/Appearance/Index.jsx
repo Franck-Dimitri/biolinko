@@ -13,6 +13,7 @@ import { PatternLayer, patternLabel } from '@/Components/Storefront/patterns';
 import { ActivityPicker, ActivitySummary, PatternPicker } from '@/Components/Seller/ActivityPicker';
 import { PREVIEW_READY, sendPreview } from '@/Components/Storefront/livePreview';
 import OpeningScheduleEditor from '@/Components/Seller/OpeningScheduleEditor';
+import { currencySymbol } from '@/money';
 
 const TABS = [['identity', 'Identité'], ['style', 'Style'], ['home', 'Accueil'], ['sections', 'Sections'], ['contact', 'Contact'], ['reviews', 'Avis']];
 
@@ -369,7 +370,7 @@ export default function Index({ store, reviews = [], stats = {}, businessTypes =
                         {tab === 'home' && (
                             <>
                                 <Group title="Bandeau d’annonce" sub="Laissez vide pour ne rien afficher.">
-                                    <input maxLength={120} value={data.announcement_header} onChange={set('announcement_header')} placeholder="Ex. Livraison offerte dès 25 000 FCFA à Douala" className={fieldClass} />
+                                    <input maxLength={120} value={data.announcement_header} onChange={set('announcement_header')} placeholder="Ex. Livraison offerte à Douala ce week-end" className={fieldClass} />
                                 </Group>
                                 <Group title="Haut de page">
                                     <Field label="Petite étiquette" hint="Par défaut : votre catégorie et votre ville."><input maxLength={60} value={data.hero_badge_text} onChange={set('hero_badge_text')} placeholder="Ex. Nouvelle collection" className={fieldClass} /></Field>
@@ -426,10 +427,10 @@ export default function Index({ store, reviews = [], stats = {}, businessTypes =
                                     <textarea rows={5} value={data.about_text} onChange={set('about_text')} placeholder="Qui êtes-vous, que vendez-vous, pourquoi vous faire confiance ?" className={`${fieldClass} h-auto py-3`} />
                                 </Group>
                                 <Group title="Coordonnées">
-                                    <Field label="WhatsApp de la boutique" hint="Affiché en pied de page pour vous contacter. Les commandes, elles, se paient sur la boutique." error={errors.phone_whatsapp}><input type="tel" value={data.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder="+237 6XX XX XX XX" className={fieldClass} /></Field>
+                                    <Field label="WhatsApp de la boutique" hint="Affiché en pied de page pour vous contacter. Les commandes, elles, se paient sur la boutique." error={errors.phone_whatsapp}><input type="tel" value={data.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder="Avec l’indicatif, ex. +237 6XX XX XX XX" className={fieldClass} /></Field>
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         <Field label="Ville ou quartier"><input value={data.city_location} onChange={set('city_location')} placeholder="Akwa, Douala" className={fieldClass} /></Field>
-                                        <Field label="Commande minimum (facultatif)" hint="En FCFA, hors livraison. Vide = pas de minimum." error={errors.min_order_amount}>
+                                        <Field label="Commande minimum (facultatif)" hint={`En ${currencySymbol()}, hors livraison. Vide = pas de minimum.`} error={errors.min_order_amount}>
                                             <input type="number" min="0" step="500" value={data.min_order_amount} onChange={set('min_order_amount')} placeholder="Ex. 3000" className={fieldClass} />
                                         </Field>
                                     </div>

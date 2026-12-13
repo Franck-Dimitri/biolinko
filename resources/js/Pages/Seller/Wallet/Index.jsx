@@ -10,6 +10,7 @@ import {
 } from '@/Components/Dashboard/UI';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import PasswordField from '@/Components/UI/PasswordField';
+import { currencySymbol } from '@/money';
 
 const STATUS = { completed: ['Effectué', 'success'], held: ['En attente', 'neutral'], pending: ['En cours', 'warning'], processing: ['Virement en cours', 'info'], rejected: ['Rejeté', 'danger'] };
 
@@ -41,7 +42,7 @@ function WithdrawDialog({ open, onClose, available, min, feePercent = 0, account
                     <div className="relative">
                         <input type="number" inputMode="numeric" min={min} max={available} required value={amount} onChange={(e) => setAmount(e.target.value)}
                             placeholder="0" className={`${fieldClass} h-14 pr-20 text-[22px] tabular-nums`} />
-                        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[14px] text-[#8B8A83]">FCFA</span>
+                        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[14px] text-[#8B8A83]">{currencySymbol()}</span>
                     </div>
                     <div className="mt-2 flex gap-1.5">
                         {[0.25, 0.5, 1].map((r) => (

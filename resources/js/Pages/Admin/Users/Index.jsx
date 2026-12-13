@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { countryInfo, phonePlaceholder } from '@/phone';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Ban, ChevronRight, Crown, Plus, ShieldCheck, Store, UserCheck, Users } from 'lucide-react';
@@ -12,9 +13,11 @@ const PLAN_TONE = { starter: 'neutral', pro: 'brand', growth: 'brand', business:
 
 /** L'équipe crée le compte et la boutique d'un vendeur, avec l'offre Growth, puis la configure pour lui. */
 function CreateSeller({ onClose, businessTypes }) {
-    const { data, setData, post, processing, errors } = useForm({ name: '', email: '', phone_whatsapp: '', store_name: '', store_slug: '', business_type: '', pilot: true });
+    const { data, setData, post, processing, errors } = useForm({ name: '', email: '', country: 'CM', phone_whatsapp: '', store_name: '', store_slug: '', business_type: '', pilot: true });
     const [slugTouched, setSlugTouched] = useState(false);
     const check = useSlugCheck(data.store_slug);
+    const { countries = [] } = usePage().props;
+    const country = countryInfo(countries, data.country);
     const setStoreName = (v) => setData((d) => ({ ...d, store_name: v, ...(slugTouched ? {} : { store_slug: slugify(v).replace(/-+$/g, '') }) }));
     const submit = (e) => { e.preventDefault(); post(route('admin.users.managed.store')); };
     return (
@@ -24,7 +27,12 @@ function CreateSeller({ onClose, businessTypes }) {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Nom complet du vendeur" error={errors.name}><input value={data.name} onChange={(e) => setData('name', e.target.value)} required className={fieldClass} /></Field>
                     <Field label="Son e-mail" hint="Il s’en servira pour se connecter." error={errors.email}><input type="email" value={data.email} onChange={(e) => setData('email', e.target.value.toLowerCase())} required className={fieldClass} /></Field>
-                    <Field label="Son numéro WhatsApp" error={errors.phone_whatsapp}><input inputMode="tel" value={data.phone_whatsapp} onChange={(e) => setData('phone_whatsapp', e.target.value)} placeholder="6XX XX XX XX" required className={fieldClass} /></Field>
+                    <Field label="Pays de la boutique" hint={`Devise : ${country.symbol || 'FCFA'}`} error={errors.country}>
+                        <select value={data.country} onChange={(e) => setData('country', e.target.value)} required className={fieldClass}>
+                            {(countries.length ? countries : [country]).map((c) => <option key={c.code} value={c.code}>{c.name} (+{c.dial})</option>)}
+                        </select>
+                    </Field>
+                    <Field label="Son numéro WhatsApp" hint={`+${country.dial}`} error={errors.phone_whatsapp}><input inputMode="tel" value={data.phone_whatsapp} onChange={(e) => setData('phone_whatsapp', e.target.value)} placeholder={phonePlaceholder(country)} required className={fieldClass} /></Field>
                     <Field label="Activité" error={errors.business_type}>
                         <select value={data.business_type} onChange={(e) => setData('business_type', e.target.value)} required className={fieldClass}>
                             <option value="">Choisir…</option>

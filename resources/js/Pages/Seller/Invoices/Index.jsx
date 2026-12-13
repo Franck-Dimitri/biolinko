@@ -7,6 +7,7 @@ import { Bell, Check, Download, Eye, FileText, Plus, Trash2, Wallet, X } from 'l
 import {
     Badge, Button, Card, SubPage, Empty, Field, PageHeader, SearchInput, Stat, Table, Tabs, fcfa, fieldClass, shortDate,
 } from '@/Components/Dashboard/UI';
+import { waNumber } from '@/phone';
 
 function invoiceStatus(o) {
     if (['cancelled', 'failed'].includes(o.status)) return ['Annulée', 'danger'];
@@ -116,8 +117,7 @@ export default function Index({ invoices, stats, filters }) {
 
     const setStatus = (o, status) => router.patch(route('seller.invoices.updateStatus', o.id), { status }, { preserveScroll: true });
     const reminderLink = (o) => {
-        let phone = (o.customer_whatsapp || o.customer_phone || '').replace(/\D/g, '');
-        if (phone.length === 9) phone = `237${phone}`;
+        const phone = waNumber(o.customer_whatsapp || o.customer_phone);
         const text = `Bonjour ${o.customer_name}, votre facture ${o.invoice_number || o.tracking_code} de ${fcfa(o.total_client)} est en attente de règlement.`;
         return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     };

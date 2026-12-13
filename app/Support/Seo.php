@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\SmartLink;
 use App\Models\Store;
 use App\Models\User;
+use App\Payments\Countries;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -39,9 +40,9 @@ class Seo
         return Str::limit($plain, $limit, '…');
     }
 
-    public static function money(float $amount): string
+    public static function money(float $amount, ?string $currency = 'XAF'): string
     {
-        return number_format($amount, 0, ',', ' ').' FCFA';
+        return Countries::money($amount, $currency);
     }
 
     /** Page à ne pas indexer (espace connecté, suivi de commande, erreurs, aperçus…). */
@@ -180,7 +181,7 @@ class Seo
                 '@type' => 'PostalAddress', 'streetAddress' => $store->location_address ?: null,
                 'addressLocality' => $store->city_location ?: null, 'addressCountry' => $country,
             ]) : null,
-            'areaServed' => $store->city_location ? ['@type' => 'City', 'name' => $store->city_location] : ['@type' => 'Country', 'name' => $country === 'CM' ? 'Cameroun' : $country],
+            'areaServed' => $store->city_location ? ['@type' => 'City', 'name' => $store->city_location] : ['@type' => 'Country', 'name' => config('payments.countries.'.$country.'.name', $country)],
             'openingHoursSpecification' => static::openingHours($store->opening_schedule),
             'currenciesAccepted' => $store->currency ?: 'XAF',
             'paymentAccepted' => 'Mobile Money (MTN MoMo, Orange Money)',
@@ -215,7 +216,7 @@ class Seo
 
         $title = $product->seo_title ?: "{$product->title} | {$store->name}";
         $description = $product->seo_description
-            ?: static::text("{$product->title} à ".static::money($price)." chez {$store->name}".($store->city_location ? " ({$store->city_location})" : '').'. '.($product->description ?: 'Paiement sécurisé MTN MoMo et Orange Money, livraison.'));
+            ?: static::text("{$product->title} à ".static::money($price, $store->currency)." chez {$store->name}".($store->city_location ? " ({$store->city_location})" : '').'. '.($product->description ?: 'Paiement sécurisé MTN MoMo et Orange Money, livraison.'));
 
         // Préparé à la demande (gâteau, sur-mesure, prestation) : disponible sur commande, jamais « en rupture »
         $madeToOrder = $product->fulfillment === 'made_to_order';
@@ -279,7 +280,7 @@ class Seo
     {
         return [
             'title' => "{$link->title} | {$store->name}",
-            'description' => static::text(($link->description ?? '') ?: "{$link->title} à ".static::money((float) $link->total_amount)." chez {$store->name}. Paiement sécurisé MTN MoMo et Orange Money."),
+            'description' => static::text(($link->description ?? '') ?: "{$link->title} à ".static::money((float) $link->total_amount, $store->currency)." chez {$store->name}. Paiement sécurisé MTN MoMo et Orange Money."),
             'canonical' => static::url('/pay/'.$link->code),
             'image' => $image ? static::url($image) : static::storeImage($store),
             'type' => 'website',

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Mail\VendorOtpVerificationMail;
+use App\Payments\Countries;
 use App\Support\ShopIntent;
 use App\Support\StoreSlug;
 use Database\Factories\UserFactory;
@@ -49,6 +50,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public static function planPrice(string $plan): int
     {
         return self::PLAN_PRICES[strtolower($plan)] ?? 0;
+    }
+
+    /** Prix mensuel d'une formule dans la devise de la boutique du vendeur. */
+    public function localPlanPrice(string $plan): int
+    {
+        return Countries::planPrice($this->store?->country ?: 'CM', $plan);
+    }
+
+    /** Devise de la boutique du vendeur (XAF par défaut). */
+    public function currency(): string
+    {
+        return $this->store?->currency ?: 'XAF';
     }
 
     protected $fillable = [
@@ -230,8 +243,8 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $current = strtolower($this->plan ?? 'starter');
         $target = strtolower($targetPlan);
-        $oldPrice = self::planPrice($current);
-        $newPrice = self::planPrice($target);
+        $oldPrice = $this->localPlanPrice($current);
+        $newPrice = $this->localPlanPrice($target);
 
         if ($current === $target || $oldPrice <= 0 || $newPrice <= 0
             || ! $this->subscription_expires_at || ! $this->subscription_expires_at->isFuture()) {
@@ -262,11 +275,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
         $current = $this->effectivePlan();
         $rates = config('payments.commission_percent');
-        $cost = fn (string $plan) => $sales * $rates[$plan] / 100 + self::planPrice($plan);
+        $cost = fn (string $plan) => $sales * $rates[$plan] / 100 + $this->localPlanPrice($plan);
         $currentCost = $sales * $rates[$current] / 100; // l'abonnement en cours est déjà payé
 
         $best = collect(array_keys($rates))
-            ->filter(fn ($p) => self::planPrice($p) > self::planPrice($current))
+            ->filter(fn ($p) => $this->localPlanPrice($p) > $this->localPlanPrice($current))
             ->map(fn ($p) => ['plan' => $p, 'cost' => $cost($p)])
             ->sortBy('cost')->first();
 
@@ -323,7 +336,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * @param  string|null  $preferredSlug  adresse choisie à l'inscription (vérifiée), sinon dérivée du nom
      * @param  string|null  $storeName  nom de la boutique (distinct du nom du vendeur)
      */
-    public function ensureStore(?string $preferredSlug = null, ?string $storeName = null): Store
+    public function ensureStore(?string $preferredSlug = null, ?string $storeName = null, string $country = 'CM'): Store
     {
         if ($this->store) {
             return $this->store;
@@ -342,8 +355,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'slug' => $slug,
             'phone_whatsapp' => $this->phone_whatsapp,
             'is_published' => false,
-            'country' => 'CM',
-            'currency' => 'XAF',
+            // Pays choisi à l'inscription : devise, numéros et moyens de paiement de la boutique
+            'country' => strtoupper($country),
+            'currency' => Countries::get($country)['currency'],
         ]);
         Wallet::firstOrCreate(['store_id' => $store->id], ['balance_available' => 0, 'balance_pending' => 0]);
 

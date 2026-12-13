@@ -1,10 +1,11 @@
 import InputError from '@/Components/UI/InputError';
 import PlanIntentBanner from '@/Components/Dashboard/PlanIntentBanner';
 import AuthShell, { fieldClass, primaryButtonClass } from '@/Layouts/AuthShell';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { countryInfo, isValidPhone, phonePlaceholder } from '@/phone';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, EyeOff, Loader2 } from 'lucide-react';
 import SlugField, { slugify, useSlugCheck } from '@/Components/Store/SlugField';
 
 /** « maison-ngono » → « Maison Ngono » (adresse réservée sur la landing). */
@@ -16,7 +17,7 @@ const displayName = (slug) => slug.split('-').map((w) => w.charAt(0).toUpperCase
  */
 // Étapes du formulaire et champs vérifiés à chacune
 const STEPS = [
-    ['Vous', ['name', 'email', 'phone_whatsapp']],
+    ['Vous', ['name', 'email', 'country', 'phone_whatsapp']],
     ['Boutique', ['store_name', 'store_slug']],
     ['Mot de passe', ['password', 'password_confirmation', 'terms']],
 ];
@@ -53,6 +54,7 @@ export default function Register({ intendedPlan = null, intendedShop = null, int
         store_name: intendedShop ? displayName(intendedShop.slug) : '',
         store_slug: intendedShop?.slug || '',
         email: '',
+        country: 'CM',
         phone_whatsapp: '',
         password: '',
         password_confirmation: '',
@@ -60,6 +62,9 @@ export default function Register({ intendedPlan = null, intendedShop = null, int
     });
     const [showPassword, setShowPassword] = useState(false);
     const check = useSlugCheck(data.store_slug);
+    // Pays ouverts (config/payments.php) : devise, numéros et Mobile Money de la boutique
+    const { countries = [] } = usePage().props;
+    const country = countryInfo(countries, data.country);
 
     // L'adresse suit le nom de la boutique tant que le vendeur ne l'a pas modifiée lui-même
     const [slugTouched, setSlugTouched] = useState(false);
@@ -80,8 +85,7 @@ export default function Register({ intendedPlan = null, intendedShop = null, int
         if (i === 0) {
             if (data.name.trim().length < 2) e.name = 'Indiquez votre nom complet.';
             if (!/^\S+@\S+\.\S+$/.test(data.email.trim())) e.email = 'Entrez une adresse e-mail valide.';
-            const digits = data.phone_whatsapp.replace(/\D/g, '').replace(/^237/, '');
-            if (!/^6\d{8}$/.test(digits)) e.phone_whatsapp = 'Entrez un numéro WhatsApp à 9 chiffres (6XX XX XX XX).';
+            if (!isValidPhone(data.phone_whatsapp, country)) e.phone_whatsapp = `Entrez un numéro WhatsApp valide pour ce pays (${phonePlaceholder(country)}).`;
         }
         if (i === 1) {
             if (data.store_name.trim().length < 2) e.store_name = 'Donnez un nom à votre boutique.';
@@ -154,12 +158,24 @@ export default function Register({ intendedPlan = null, intendedShop = null, int
                                     {input('name', 'Nom complet', 'Ex. Awa Mbarga', { type: 'text', autoFocus: true, autoComplete: 'name' })}
                                     {input('email', 'Adresse e-mail', 'vous@exemple.com', { type: 'email', inputMode: 'email', autoComplete: 'email' })}
                                     <div>
+                                        <Label htmlFor="country" hint={`Paiements en ${country.symbol || 'FCFA'}`}>Pays de votre boutique</Label>
+                                        <div className="relative">
+                                            <img src={`/images/flags/${country.code.toLowerCase()}.svg`} alt="" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full object-cover" />
+                                            <select id="country" name="country" value={data.country} onChange={(e) => setData('country', e.target.value)}
+                                                className={`${fieldClass} appearance-none pl-10 pr-10`}>
+                                                {(countries.length ? countries : [country]).map((c) => <option key={c.code} value={c.code}>{c.name} (+{c.dial})</option>)}
+                                            </select>
+                                            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B8A83]" strokeWidth={1.75} />
+                                        </div>
+                                        <InputError message={errorOf('country')} className="mt-1.5" />
+                                    </div>
+                                    <div>
                                         <Label htmlFor="phone_whatsapp" hint="Alertes de commande">Numéro WhatsApp</Label>
                                         <div className="flex gap-2">
                                             <span className="flex h-12 shrink-0 items-center gap-1.5 rounded-xl border border-black/10 bg-[#F6F5F1] px-3 text-[15px] text-[#5F5E58]">
-                                                <img src="/images/flags/cm.svg" alt="" className="h-4 w-4 rounded-full object-cover" /> +237
+                                                <img src={`/images/flags/${country.code.toLowerCase()}.svg`} alt="" className="h-4 w-4 rounded-full object-cover" /> +{country.dial}
                                             </span>
-                                            <input id="phone_whatsapp" name="phone_whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder="6XX XX XX XX"
+                                            <input id="phone_whatsapp" name="phone_whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder={phonePlaceholder(country)}
                                                 value={data.phone_whatsapp} onChange={(e) => setData('phone_whatsapp', e.target.value)} className={`${fieldClass} min-w-0 flex-1`} />
                                         </div>
                                         <InputError message={errorOf('phone_whatsapp')} className="mt-1.5" />

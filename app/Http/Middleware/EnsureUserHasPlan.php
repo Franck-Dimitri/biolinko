@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
+use App\Payments\Countries;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,8 +28,8 @@ class EnsureUserHasPlan
         }
 
         if (! $user->hasPlan($plan)) {
-            $price = User::planPrice($plan);
-            $requiredLabel = ucfirst($plan).($price > 0 ? ' ('.number_format($price, 0, ',', ' ').' FCFA/mois)' : '');
+            $price = $user->localPlanPrice($plan);
+            $requiredLabel = ucfirst($plan).($price > 0 ? ' ('.Countries::money($price, $user->currency()).'/mois)' : '');
 
             if ($request->wantsJson() || $request->header('X-Inertia')) {
                 return redirect()->route('seller.subscriptions.index')->with('warning', "Accès réservé au plan {$requiredLabel}. Veuillez mettre à jour votre abonnement.");

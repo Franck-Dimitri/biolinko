@@ -1,7 +1,7 @@
 @php
-    $money = fn ($n) => number_format((float) $n, 0, ',', ' ').' FCFA';
+    $money = fn ($n) => \App\Payments\Countries::money($n, $order->currency);
     $first = trim(explode(' ', (string) $order->customer_name)[0]) ?: 'et bienvenue';
-    $operator = ['MTN' => 'MTN Mobile Money', 'ORANGE' => 'Orange Money'][strtoupper((string) $order->payment_operator)] ?? 'Mobile Money';
+    $operator = $order->payment_operator ? \App\Payments\Countries::operatorLabel((string) $order->payment_operator) : 'Mobile Money';
     $paidNow = (float) $order->balance_due > 0 ? 'l’acompte de '.$money($order->total_client) : $money($order->total_client);
     $heading = 'Merci pour votre commande, '.$first;
     $preheader = 'Paiement reçu. '.$theme['name'].' prépare votre commande '.$order->tracking_code.'.';

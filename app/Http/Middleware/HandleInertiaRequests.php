@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Payments\Countries;
 use App\Services\Whatsapp\WhatsappGatewayService;
 use App\Support\ManagedAccount;
 use App\Support\StoreUrl;
@@ -67,7 +68,13 @@ class HandleInertiaRequests extends Middleware
             'managing' => fn () => $request->hasSession() && $request->session()->has(ManagedAccount::SESSION_KEY)
                 ? ['name' => $request->user()?->name, 'store' => $request->user()?->store?->name] : null,
             'appUrl' => $request->getSchemeAndHttpHost() ?: config('app.url'),
-            'planPrices' => User::PLAN_PRICES,
+            // Prix des formules dans la devise du vendeur connecté (FCFA pour les visiteurs)
+            'planPrices' => fn () => Countries::planPrices($request->user()?->store?->country ?: 'CM'),
+            // Devise des montants du vendeur connecté ; les vitrines utilisent celle de leur boutique (store.currency)
+            'currency' => fn () => $request->user()?->store?->currency ?: 'XAF',
+            'storeCountry' => fn () => $request->user()?->store?->country ?: 'CM',
+            // Pays ouverts : sélecteur de pays et indicatifs des numéros
+            'countries' => Countries::forForms(),
             'planLimits' => User::PLAN_LIMITS,
             'whatsappAutomatic' => WhatsappGatewayService::automatic(),
             // Templates de vitrine ouverts à ce vendeur (lancement progressif)
@@ -89,7 +96,7 @@ class HandleInertiaRequests extends Middleware
                 'test_mode' => config('payments.driver') === 'test',
                 'withdrawal_fee_percent' => config('payments.withdrawal_fee_percent'),
                 'commission_percent' => config('payments.commission_percent'),
-                'min_withdrawal' => config('payments.min_withdrawal'),
+                'min_withdrawal' => fn () => Countries::minWithdrawal($request->user()?->store?->country ?: 'CM'),
                 // Paiement sur la page hébergée de l'agrégateur (choix de l'opérateur fait sur cette page)
                 'hosted_checkout' => config('payments.driver') === 'mercypay' && config('payments.mercypay.checkout') === 'hosted',
                 'min_order' => collect(config('payments.countries'))->map(fn ($c) => $c['min_order'] ?? config('payments.min_order')),

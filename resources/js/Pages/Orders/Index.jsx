@@ -10,6 +10,7 @@ import { WhatsappIcon } from '@/Components/UI/BrandIcons';
 import {
     Badge, Button, Card, Empty, OrderStatus, PageHeader, SubPage, SearchInput, Stat, Table, Tabs, dateTime, fcfa, shortDate,
 } from '@/Components/Dashboard/UI';
+import { waNumber } from '@/phone';
 
 // Prochaine étape proposée au vendeur selon le statut
 const NEXT_STEP = {
@@ -26,8 +27,7 @@ const TIMELINE = [
 const RANK = { pending: 0, paid: 1, in_delivery: 2, delivered: 3 };
 
 function whatsappLink(order, store) {
-    let phone = (order.customer_whatsapp || order.customer_phone || '').replace(/\D/g, '');
-    if (phone.length === 9) phone = `237${phone}`;
+    const phone = waNumber(order.customer_whatsapp || order.customer_phone, store?.country);
     const track = `${window.location.origin}/track/${order.tracking_code}`;
     const hello = `Bonjour ${order.customer_name}, c’est ${store.name}.`;
     const text = {

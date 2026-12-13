@@ -48,13 +48,15 @@ class CheckoutController extends Controller
     {
         // Pré-remplissage limité à un client qui a déjà commandé dans CETTE boutique, avec le numéro exact :
         // une recherche large exposait les coordonnées de n'importe quel client de la plateforme.
+        $storeId = (int) $request->query('store_id');
+        // Numéro lu selon le pays de la boutique
+        $country = ($storeId ? Store::whereKey($storeId)->value('country') : null) ?: 'CM';
         try {
-            $formatted = Countries::formatPhone('CM', (string) $request->query('phone', ''));
+            $formatted = Countries::formatPhone($country, (string) $request->query('phone', ''));
         } catch (\InvalidArgumentException $e) {
             return response()->json(['found' => false]);
         }
 
-        $storeId = (int) $request->query('store_id');
         $customer = $storeId
             ? Customer::where('phone', $formatted)->whereHas('stores', fn ($q) => $q->where('stores.id', $storeId))->first()
             : null;
@@ -355,7 +357,7 @@ class CheckoutController extends Controller
 
         // Minimum de commande du vendeur (restaurants : souvent quelques milliers de FCFA)
         if ($store->min_order_amount && $goods < (float) $store->min_order_amount) {
-            $msg = 'La commande minimum chez '.$store->name.' est de '.number_format((float) $store->min_order_amount, 0, ',', ' ').' FCFA. Ajoutez un article.';
+            $msg = 'La commande minimum chez '.$store->name.' est de '.Countries::money($store->min_order_amount, $store->currency).'. Ajoutez un article.';
 
             return response()->json(['error' => $msg], 422);
         }
@@ -372,7 +374,7 @@ class CheckoutController extends Controller
 
         $minOrder = Countries::minOrder($store->country ?: 'CM');
         if ($priceVendorTotal < $minOrder) {
-            return response()->json(['error' => 'Le montant minimum d’une commande est de '.number_format($minOrder, 0, ',', ' ').' '.($store->currency === 'XAF' || $store->currency === 'XOF' ? 'FCFA' : $store->currency).'. Ajoutez un article ou augmentez la quantité.'], 422);
+            return response()->json(['error' => 'Le montant minimum d’une commande est de '.Countries::money($minOrder, $store->currency).'. Ajoutez un article ou augmentez la quantité.'], 422);
         }
 
         // Acompte : le client paie une partie en ligne, le reste en espèces au livreur

@@ -11,14 +11,14 @@ import { formatFcfa } from '@/Components/Storefront/useCart';
 import { track } from '@/Components/Storefront/pixels';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { storeTheme } from '@/Components/Storefront/Design/theme';
+import { formatLocal as formatPhone, internationalPhone, isValidPhone, localDigits, phonePlaceholder } from '@/phone';
 import { fontsHref } from '@/Components/Storefront/Design/tokens';
 import { PatternBand } from '@/Components/Storefront/Design/ui';
 import '@/Components/Storefront/Design/storefront.css';
 
-const OP_LABEL = { MTN: 'MTN Mobile Money', ORANGE: 'Orange Money' };
+const OP_LABEL = { MTN: 'MTN Mobile Money', ORANGE: 'Orange Money', AIRTEL: 'Airtel Money', MOOV: 'Moov Money', VODACOM: 'M-Pesa', FREE: 'Free Money', TELECEL: 'Telecel Cash', AIRTELTIGO: 'AirtelTigo Money' };
 const SLOT_LABEL = { matin: 'le matin', midi: 'à midi', 'apres-midi': 'l’après-midi', soir: 'le soir' };
 
-const formatLocal = (v) => String(v || '').replace(/\D/g, '').slice(0, 9).replace(/^(\d)(\d{0,2})(\d{0,2})(\d{0,2})(\d{0,2}).*/, (m, a, b, c, d, e) => [a, b, c, d, e].filter(Boolean).join(' '));
 
 function detect(prefixes, digits) {
     for (const [op, list] of Object.entries(prefixes || {})) {
@@ -49,13 +49,15 @@ export default function Show({ order, items = [], store, country, trackUrl, stor
     const local = String(order.payment_phone || order.customer_whatsapp || order.customer_phone || '').replace(/\D/g, '').replace(new RegExp(`^${country.dial}`), '');
 
     const [method, setMethod] = useState('momo');
+    // Numéro au format du pays de la commande (indicatif, longueur)
+    const formatLocal = (v) => formatPhone(v, country);
     const [phone, setPhone] = useState(formatLocal(local));
     const [email, setEmail] = useState(order.customer_email || '');
-    const digits = phone.replace(/\D/g, '');
+    const digits = localDigits(phone, country);
     const detected = useMemo(() => detect(country.prefixes, digits), [digits]);
     const [operator, setOperator] = useState(null);
     const op = operator || detected || country.operators[0];
-    const phoneOk = digits.length === 9 && digits.startsWith('6');
+    const phoneOk = isValidPhone(digits, country);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [payment, setPayment] = useState(null);
@@ -68,11 +70,11 @@ export default function Show({ order, items = [], store, country, trackUrl, stor
 
     const pay = async (e) => {
         e.preventDefault();
-        if (!phoneOk) return setError('Entrez votre numéro Mobile Money à 9 chiffres (6XX XX XX XX).');
+        if (!phoneOk) return setError(`Entrez un numéro Mobile Money valide (${phonePlaceholder(country)}).`);
         setError('');
         setBusy(true);
         try {
-            const { data } = await axios.post(route('order.pay', order.tracking_code), { phone: `${country.dial}${digits}`, operator: op, email: email || null });
+            const { data } = await axios.post(route('order.pay', order.tracking_code), { phone: internationalPhone(digits, country), operator: op, email: email || null });
             if (data.checkout_url) { window.location.href = data.checkout_url; return; }
             setPayment({
                 reference: data.reference || order.tracking_code, tracking_code: order.tracking_code, redirect_url: trackUrl,
@@ -182,7 +184,7 @@ export default function Show({ order, items = [], store, country, trackUrl, stor
                             <span className="flex h-12 shrink-0 items-center gap-2 rounded-[min(var(--r,12px),12px)] border border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:var(--sf,#F6F5F1)] px-3 text-[15px]">
                                 <img src={`/images/flags/${country.code.toLowerCase()}.svg`} alt="" className="h-5 w-5 rounded-full object-cover" /> +{country.dial}
                             </span>
-                            <input id="pay-phone" type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder="6 71 23 45 67" value={phone}
+                            <input id="pay-phone" type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder={phonePlaceholder(country)} value={phone}
                                 onChange={(e) => setPhone(formatLocal(e.target.value))}
                                 className="h-12 min-w-0 flex-1 rounded-[min(var(--r,12px),12px)] border border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:var(--sf,#F6F5F1)] px-3.5 text-[16px] tracking-wide focus:border-[color:color-mix(in_srgb,var(--ink,#000000)_30%,transparent)] focus:bg-[color:var(--bg,#FFFFFF)] focus:ring-0" />
                         </div>

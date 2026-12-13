@@ -1,0 +1,116 @@
+<?php
+
+use App\Models\Store;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Models\Wallet;
+use App\Payments\Countries;
+use App\Payments\Gateways\TestGateway;
+use App\Payments\PaymentManager;
+use App\Payments\Subscriptions\SubscriptionPayments;
+use App\Payments\Subscriptions\SubscriptionRenewals;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+
+function registerIn(array $overrides = []): TestResponse
+{
+    return test()->post('/register', $overrides + [
+        'name' => 'Ama Mensah', 'store_name' => 'Ama Bakes', 'store_slug' => 'ama-bakes',
+        'email' => 'ama@example.com', 'password' => 'password123', 'password_confirmation' => 'password123',
+        'phone_whatsapp' => '0244123456', 'country' => 'GH', 'terms' => '1',
+    ]);
+}
+
+test('les 11 pays Mercy Pay sont ouverts et partagés avec les pages', function () {
+    expect(array_keys(Countries::enabled()))->toBe(['CM', 'CG', 'BJ', 'CI', 'SN', 'CD', 'RW', 'SL', 'UG', 'ZM', 'GH']);
+
+    $this->get('/register')->assertInertia(fn ($page) => $page->has('countries', 11)->where('countries.10.code', 'GH')->where('countries.10.dial', '233'));
+});
+
+test('un vendeur du Ghana s’inscrit : boutique en GHS et numéro +233', function () {
+    registerIn()->assertRedirect(route('verification.notice'));
+
+    $user = User::where('email', 'ama@example.com')->firstOrFail();
+    $store = Store::where('user_id', $user->id)->firstOrFail();
+    expect($user->phone_whatsapp)->toBe('+233244123456')
+        ->and($store->country)->toBe('GH')
+        ->and($store->currency)->toBe('GHS')
+        ->and(Wallet::where('store_id', $store->id)->exists())->toBeTrue();
+});
+
+test('sans pays envoyé (ancien formulaire), l’inscription reste au Cameroun', function () {
+    registerIn(['country' => null, 'phone_whatsapp' => '677445566'])->assertRedirect(route('verification.notice'));
+
+    $store = User::where('email', 'ama@example.com')->firstOrFail()->store;
+    expect($store->country)->toBe('CM')->and($store->currency)->toBe('XAF');
+});
+
+test('un pays non couvert ou un numéro d’un autre pays est refusé', function () {
+    registerIn(['country' => 'FR'])->assertSessionHasErrors('country');
+    registerIn(['country' => 'BJ', 'phone_whatsapp' => '677445566', 'email' => 'b@example.com'])->assertSessionHasErrors('phone_whatsapp');
+    expect(User::count())->toBe(0);
+});
+
+test('l’équipe crée une boutique au Sénégal pour un vendeur', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->post(route('admin.users.managed.store'), [
+        'name' => 'Fatou Diop', 'email' => 'fatou@example.com', 'country' => 'SN', 'phone_whatsapp' => '77 123 45 67',
+        'store_name' => 'Chez Fatou', 'store_slug' => 'chez-fatou', 'business_type' => 'patisserie', 'pilot' => false,
+    ])->assertSessionHasNoErrors();
+
+    $user = User::where('email', 'fatou@example.com')->firstOrFail();
+    expect($user->phone_whatsapp)->toBe('+221771234567')
+        ->and($user->store->country)->toBe('SN')
+        ->and($user->store->currency)->toBe('XOF');
+});
+
+test('les prix des formules et les montants suivent la devise du vendeur', function () {
+    $gh = User::factory()->create(['plan' => 'starter']);
+    Store::create(['user_id' => $gh->id, 'name' => 'G', 'slug' => 'g', 'country' => 'GH', 'currency' => 'GHS']);
+    $cm = User::factory()->create(['plan' => 'starter']);
+    Store::create(['user_id' => $cm->id, 'name' => 'C', 'slug' => 'c']);
+
+    expect($gh->localPlanPrice('growth'))->toBe(175)
+        ->and($cm->localPlanPrice('growth'))->toBe(7000)
+        ->and(SubscriptionRenewals::cyclePrice('pro', 12, $gh))->toBe((int) round(60 * 12 * 0.85))
+        ->and(Countries::money(62.5, 'GHS'))->toBe('62,50 GH₵')
+        ->and(Countries::money(7000, 'XAF'))->toBe('7 000 FCFA')
+        ->and(Countries::minWithdrawal('RW'))->toBe(2300);
+
+    $this->actingAs($gh)->get(route('seller.subscriptions.index'))
+        ->assertInertia(fn ($page) => $page->where('planPrices.growth', 175)->where('currency', 'GHS')->where('storeCountry', 'GH'));
+});
+
+test('le paiement d’un abonnement part dans la devise et le pays du vendeur', function () {
+    $user = User::factory()->create(['plan' => 'starter']);
+    Store::create(['user_id' => $user->id, 'name' => 'R', 'slug' => 'r', 'country' => 'RW', 'currency' => 'RWF']);
+    $sub = Subscription::create(['user_id' => $user->id, 'plan' => 'growth', 'billing_cycle' => 1, 'amount' => 16000, 'payment_status' => 'pending']);
+
+    $sent = null;
+    $gateway = Mockery::mock(TestGateway::class)->makePartial();
+    $gateway->shouldReceive('deposit')->once()->andReturnUsing(function ($payment) use (&$sent) {
+        $sent = $payment;
+
+        return ['reference' => $payment['reference'], 'status' => 'PENDING', 'operator' => 'MTN', 'transaction_id' => 't', 'message' => ''];
+    });
+    $manager = Mockery::mock(PaymentManager::class);
+    $manager->shouldReceive('driver')->andReturn($gateway);
+
+    (new SubscriptionPayments($manager))->start($sub, '250781234567', 'MTN', 'RW');
+
+    expect($sent['currency'])->toBe('RWF')->and($sent['country'])->toBe('RW')->and($sent['amount'])->toBe(16000);
+});
+
+test('le paiement sur le solde annonce les montants dans la devise du vendeur', function () {
+    Mail::fake();
+    $user = User::factory()->create(['plan' => 'starter']);
+    $store = Store::create(['user_id' => $user->id, 'name' => 'U', 'slug' => 'u', 'country' => 'UG', 'currency' => 'UGX']);
+    Wallet::create(['store_id' => $store->id, 'balance_available' => 50000, 'balance_pending' => 0]);
+
+    $this->actingAs($user)->postJson(route('seller.subscriptions.subscribe'), ['plan' => 'growth', 'method' => 'wallet', 'cycle' => 1])
+        ->assertOk()->assertJsonPath('paid', true);
+
+    expect((float) Wallet::where('store_id', $store->id)->value('balance_available'))->toBe(8000.0)
+        ->and(Subscription::where('user_id', $user->id)->value('amount'))->toEqual(42000);
+});

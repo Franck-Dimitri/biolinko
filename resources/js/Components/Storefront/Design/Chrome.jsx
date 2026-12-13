@@ -10,6 +10,7 @@ import { PatZone, fmt } from './ui';
 import { Mark } from './sections/Hero';
 import { deliveryText, sellingKind } from './content';
 import { designVars } from './tokens';
+import { displayPhone } from '@/phone';
 
 /* En-tête, pied de page et barre panier des templates (les variantes « classic » gardent HeaderBoutique et FooterBoutique). */
 
@@ -138,8 +139,8 @@ export function DesignFooter({ store, design, variant, demo = false }) {
         </div>
     );
     const phone = store.phone_whatsapp?.replace(/[^0-9+]/g, '');
-    // +237690112233 → +237 6 90 11 22 33
-    const phoneLabel = phone ? phone.replace(/^\+?237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/, '+237 $1 $2 $3 $4 $5') : null;
+    // +237690112233 → +237 690 11 22 33, selon l'indicatif du pays
+    const phoneLabel = phone ? displayPhone(phone) : null;
 
     return (
         <div className="sfd sfd-foot" style={designVars(design.style)}>

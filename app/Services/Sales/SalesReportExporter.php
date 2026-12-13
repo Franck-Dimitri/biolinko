@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Export CSV du rapport de ventes d'une boutique (1 ligne = 1 commande).
- * Format pensé pour Excel FR : séparateur ";", UTF-8 avec BOM, montants entiers en FCFA.
+ * Format pensé pour Excel FR : séparateur ";", UTF-8 avec BOM, montants dans la devise de la boutique (colonne Devise).
  */
 class SalesReportExporter
 {
@@ -35,9 +35,10 @@ class SalesReportExporter
         'Ville',
         'Articles',
         'Quantité totale',
-        'Montant vendeur (FCFA)',
-        'Frais de service (FCFA)',
-        'Total payé client (FCFA)',
+        'Montant vendeur',
+        'Frais de service',
+        'Total payé client',
+        'Devise',
         'Opérateur',
         'Date paiement',
         'Type',
@@ -101,8 +102,8 @@ class SalesReportExporter
             ->map(fn ($item) => $item->quantity.'× '.$item->product_title.($item->variant_label ? ' ('.$item->variant_label.')' : ''))
             ->implode(' | ');
 
-        $vendor = (int) round((float) $order->price_vendor);
-        $client = (int) round((float) $order->total_client);
+        $vendor = round((float) $order->price_vendor, 2);
+        $client = round((float) $order->total_client, 2);
 
         return [
             $order->created_at?->format('d/m/Y H:i'),
@@ -114,8 +115,9 @@ class SalesReportExporter
             $this->safe($articles),
             (int) $order->items->sum('quantity'),
             $vendor,
-            max(0, $client - $vendor),
+            max(0, round($client - $vendor, 2)),
             $client,
+            $order->currency ?: 'XAF',
             $order->payment_operator ?? '',
             $order->paid_at?->format('d/m/Y H:i') ?? '',
             $order->is_manual ? 'Manuelle' : 'En ligne',

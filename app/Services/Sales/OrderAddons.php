@@ -107,7 +107,7 @@ class OrderAddons
         $goods = $unit * $quantity;
         $min = $this->minOrder($order);
         if ($goods < $min) {
-            return [null, 'Le montant minimum d’un paiement est de '.number_format($min, 0, ',', ' ').' FCFA : augmentez la quantité.'];
+            return [null, 'Le montant minimum d’un paiement est de '.Countries::money($min, $order->currency).' : augmentez la quantité.'];
         }
 
         $fee = Order::clientFee($goods);

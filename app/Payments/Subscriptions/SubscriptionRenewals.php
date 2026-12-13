@@ -2,12 +2,12 @@
 
 namespace App\Payments\Subscriptions;
 
-use App\Payments\PaymentException;
-
 use App\Mail\SubscriptionRenewalMail;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Payments\Countries;
+use App\Payments\PaymentException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -24,11 +24,15 @@ class SubscriptionRenewals
     /** Après l'échéance, on retente le prélèvement pendant ce délai (le temps que des ventes arrivent). */
     public const RETRY_DAYS = 3;
 
-    public static function cyclePrice(string $plan, int $months): int
+    /** Prix d'un cycle dans la devise du vendeur (FCFA sans vendeur). */
+    public static function cyclePrice(string $plan, int $months, ?User $user = null): int
     {
-        $rate = match ($months) { 12 => 0.15, 24 => 0.20, default => 0.0 };
+        $rate = match ($months) {
+            12 => 0.15, 24 => 0.20, default => 0.0
+        };
+        $monthly = $user ? $user->localPlanPrice($plan) : User::planPrice($plan);
 
-        return (int) round(User::planPrice($plan) * $months * (1 - $rate));
+        return (int) round($monthly * $months * (1 - $rate));
     }
 
     public static function balance(User $user): float
@@ -43,7 +47,7 @@ class SubscriptionRenewals
      */
     public function payWithWallet(User $user, string $plan, int $months = 1): Subscription
     {
-        $amount = static::cyclePrice($plan, $months);
+        $amount = static::cyclePrice($plan, $months, $user);
         if ($amount <= 0) {
             throw new PaymentException('Ce plan est gratuit.');
         }
@@ -51,8 +55,8 @@ class SubscriptionRenewals
         $subscription = DB::transaction(function () use ($user, $plan, $months, $amount) {
             $wallet = Wallet::where('store_id', $user->store?->id)->lockForUpdate()->first();
             if (! $wallet || (float) $wallet->balance_available < $amount) {
-                throw new PaymentException('Solde insuffisant : il faut '.number_format($amount, 0, ',', ' ').' FCFA disponibles, vous avez '
-                    .number_format((float) ($wallet->balance_available ?? 0), 0, ',', ' ').' FCFA. Payez par Mobile Money.');
+                throw new PaymentException('Solde insuffisant : il faut '.Countries::money($amount, $user->currency()).' disponibles, vous avez '
+                    .Countries::money($wallet->balance_available ?? 0, $user->currency()).'. Payez par Mobile Money.');
             }
             $wallet->update(['balance_available' => (float) $wallet->balance_available - $amount]);
 
@@ -86,7 +90,7 @@ class SubscriptionRenewals
                 if ($stage === null || ($sameDue && $u->renewal_reminder_stage !== null && $u->renewal_reminder_stage <= $stage)) {
                     return;
                 }
-                $this->mail($u, 'upcoming', static::cyclePrice($u->plan, 1), $stage);
+                $this->mail($u, 'upcoming', static::cyclePrice($u->plan, 1, $u), $stage);
                 $u->update(['renewal_reminded_for' => $u->subscription_expires_at, 'renewal_reminder_stage' => $stage]);
                 $counts[0]++;
             });
@@ -102,7 +106,7 @@ class SubscriptionRenewals
                     $counts[1]++;
                 } catch (PaymentException $e) {
                     if (! $u->renewal_failed_for || ! $u->renewal_failed_for->equalTo($due)) {
-                        $this->mail($u, 'failed', static::cyclePrice($u->plan, 1));
+                        $this->mail($u, 'failed', static::cyclePrice($u->plan, 1, $u));
                         $u->update(['renewal_failed_for' => $due]);
                         $counts[2]++;
                     }

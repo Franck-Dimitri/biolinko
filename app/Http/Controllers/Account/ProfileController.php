@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Payments\Countries;
 use App\Support\AccountDeletion;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,7 @@ class ProfileController extends Controller
 
         // L'argent des acheteurs et du vendeur passe avant : on ne supprime pas un portefeuille non vide
         if (($balance = AccountDeletion::blockingBalance($user)) > 0) {
-            return back()->withErrors(['password' => 'Votre portefeuille contient encore '.number_format($balance, 0, ',', ' ').' FCFA. Retirez votre solde et attendez la fin des commandes en cours avant de supprimer votre compte.']);
+            return back()->withErrors(['password' => 'Votre portefeuille contient encore '.Countries::money($balance, $user->currency()).'. Retirez votre solde et attendez la fin des commandes en cours avant de supprimer votre compte.']);
         }
 
         AccountDeletion::delete($user);

@@ -3,6 +3,7 @@ import { cloneElement, isValidElement, useEffect, useId } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, X } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
+import { money } from '@/money';
 
 /*
  * Kit d'interface du tableau de bord : une seule source pour les couleurs et les formes.
@@ -10,7 +11,8 @@ import { EASE_OUT } from '@/Components/UI/Motion';
  * et aux éléments actifs. Les couleurs vert / ambre / rouge ne servent qu'aux statuts.
  */
 
-export const fcfa = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR')} FCFA`;
+// Montant dans la devise de la page (nom historique : FCFA au Cameroun)
+export const fcfa = (n, currency) => money(n, typeof currency === 'string' ? currency : undefined);
 export const shortDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 export const dateTime = (d) => (d ? new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 

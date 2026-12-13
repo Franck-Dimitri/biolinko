@@ -1,6 +1,7 @@
 import { track } from '@/Components/Storefront/pixels';
 import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
+import { money } from '@/money';
 
 // Frais de service ajoutés au prix vendeur, calculés sur le total (même règle que Order::clientFee).
 export function serviceFee(subtotal, percent) {
@@ -11,8 +12,9 @@ export function useServiceFeePercent() {
     return usePage().props.payments?.client_fee_percent ?? 3.5;
 }
 
+// Montant payé par le client, dans la devise de la boutique (nom historique)
 export function formatFcfa(amount) {
-    return `${Math.ceil(Number(amount) || 0).toLocaleString('fr-FR')} FCFA`;
+    return money(amount, undefined, { ceil: true });
 }
 
 const cartKey = (storeId) => `biolinko_cart_${storeId}`;

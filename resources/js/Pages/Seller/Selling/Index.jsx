@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Plus, Tag, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, Empty, Field, PageHeader, PlanLock, Tabs, fcfa, fieldClass, shortDate } from '@/Components/Dashboard/UI';
+import { currencySymbol, money } from '@/money';
 
 const SUGGESTED = ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Kribi'];
 const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
@@ -44,7 +45,7 @@ function DeliveryTab({ delivery }) {
                             <div className="w-36 shrink-0">
                                 <div className="relative">
                                     <input aria-label={`Prix de livraison ${z.name}`} type="number" min="0" inputMode="numeric" className={`${fieldClass} pr-14`} placeholder="1000" value={z.fee} onChange={(e) => setZone(i, 'fee', e.target.value)} />
-                                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[#8B8A83]">FCFA</span>
+                                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[#8B8A83]">{currencySymbol()}</span>
                                 </div>
                                 {errors[`zones.${i}.fee`] && <p className="mt-1 text-[13px] text-[#B91C1C]">{errors[`zones.${i}.fee`]}</p>}
                             </div>
@@ -108,7 +109,7 @@ function DepositTab({ depositPercent }) {
                 </label>
                 {enabled && (
                     <div className="mt-5 space-y-4">
-                        <Field label="Pourcentage d’acompte" error={errors.deposit_percent} hint="Entre 20 et 90 %. Minimum 1 000 FCFA payés en ligne.">
+                        <Field label="Pourcentage d’acompte" error={errors.deposit_percent} hint="Entre 20 et 90 %. L’acompte respecte le minimum de paiement en ligne.">
                             <div className="relative max-w-[200px]">
                                 <input type="number" min="20" max="90" inputMode="numeric" className={`${fieldClass} pr-10`} value={data.deposit_percent} onChange={(e) => setData('deposit_percent', e.target.value)} />
                                 <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[#5F5E58]">%</span>
@@ -151,7 +152,7 @@ function PromoForm({ onDone }) {
                 <div className="sm:col-span-2">
                     <span className="mb-1.5 block text-[14px] font-medium text-[#141412]">Type de remise</span>
                     <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type de remise">
-                        {[['percent', 'Pourcentage', 'Ex. −10 % sur le panier'], ['fixed', 'Montant fixe', 'Ex. −2 000 FCFA']].map(([key, label, ex]) => {
+                        {[['percent', 'Pourcentage', 'Ex. −10 % sur le panier'], ['fixed', 'Montant fixe', `Ex. −${money(2000)}`]].map(([key, label, ex]) => {
                             const on = data.type === key;
                             return (
                                 <button key={key} type="button" role="radio" aria-checked={on} onClick={() => setData('type', key)}
@@ -170,7 +171,7 @@ function PromoForm({ onDone }) {
                     <div className="relative">
                         <input type="number" min="1" max={data.type === 'percent' ? 90 : undefined} inputMode="numeric" aria-label="Valeur de la remise"
                             className={`${fieldClass} pr-16`} placeholder={data.type === 'percent' ? '10' : '2000'} value={data.value} onChange={(e) => setData('value', e.target.value)} />
-                        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[#5F5E58]">{data.type === 'percent' ? '%' : 'FCFA'}</span>
+                        <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[#5F5E58]">{data.type === 'percent' ? '%' : currencySymbol()}</span>
                     </div>
                 </Field>
                 <Field label="Achat minimum (facultatif)" error={errors.min_subtotal}>

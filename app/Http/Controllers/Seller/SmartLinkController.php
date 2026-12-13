@@ -162,7 +162,7 @@ class SmartLinkController extends Controller
 
         $minOrder = Countries::minOrder($store->country ?: 'CM');
         if ($totalAmount < $minOrder) {
-            return back()->withErrors(['items' => 'Le prix du lien doit être d’au moins '.number_format($minOrder, 0, ',', ' ').' FCFA (montant minimum d’une commande).']);
+            return back()->withErrors(['items' => 'Le prix du lien doit être d’au moins '.Countries::money($minOrder, $store->currency).' (montant minimum d’une commande).']);
         }
 
         SmartLink::create([

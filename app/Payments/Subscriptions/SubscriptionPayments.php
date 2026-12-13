@@ -2,10 +2,10 @@
 
 namespace App\Payments\Subscriptions;
 
+use App\Models\Subscription;
+use App\Payments\Countries;
 use App\Payments\HostedCheckout;
 use App\Payments\PaymentManager;
-
-use App\Models\Subscription;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -14,9 +14,7 @@ use Illuminate\Support\Str;
  */
 class SubscriptionPayments
 {
-    public function __construct(private PaymentManager $payments)
-    {
-    }
+    public function __construct(private PaymentManager $payments) {}
 
     /** @throws PaymentException|\InvalidArgumentException */
     public function start(Subscription $subscription, string $phone, string $operator, string $country = 'CM'): array
@@ -31,7 +29,7 @@ class SubscriptionPayments
             $result = $gateway->checkout([
                 'reference' => $reference,
                 'amount' => (int) $subscription->amount,
-                'currency' => 'XAF',
+                'currency' => Countries::get($country)['currency'],
                 'country' => $country,
                 'description' => 'Abonnement Biolinko '.ucfirst($subscription->plan),
                 'payer_name' => $subscription->user?->name,
@@ -49,7 +47,7 @@ class SubscriptionPayments
         $result = $gateway->deposit([
             'reference' => $reference,
             'amount' => (int) $subscription->amount,
-            'currency' => 'XAF',
+            'currency' => Countries::get($country)['currency'],
             'country' => $country,
             'phone' => $phone,
             'operator' => $operator,

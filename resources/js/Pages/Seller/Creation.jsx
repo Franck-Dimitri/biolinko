@@ -8,6 +8,7 @@ import { Field, fieldClass } from '@/Components/Dashboard/UI';
 import { PREVIEW_IDENTITY } from '@/Pages/Site/Templates/Show';
 import SlugField, { slugify, useSlugCheck } from '@/Components/Store/SlugField';
 import { ICONS } from '@/Components/Seller/ActivityPicker';
+import { countryInfo, localDigits, phonePlaceholder } from '@/phone';
 
 /*
  * Création de la boutique en 3 étapes : activité, template (aperçu en direct), puis nom, adresse, ville
@@ -80,11 +81,13 @@ function Done({ store, examples }) {
 }
 
 export default function Creation({ activities = [], store, initialTemplate = null, initialActivity = null, done = false, examples = 0 }) {
-    const { errors } = usePage().props;
+    const { errors, countries = [] } = usePage().props;
+    // Numéro au format du pays de la boutique (choisi à l'inscription)
+    const country = countryInfo(countries, store.country);
     const [step, setStep] = useState(initialTemplate ? 2 : initialActivity ? 1 : 0);
     const [activity, setActivity] = useState(initialActivity || null);
     const [template, setTemplate] = useState(initialTemplate || null);
-    const [form, setForm] = useState({ name: store.name || '', slug: store.slug || '', city_location: store.city_location || '', phone_whatsapp: (store.phone_whatsapp || '').replace(/^\+?237/, '') });
+    const [form, setForm] = useState({ name: store.name || '', slug: store.slug || '', city_location: store.city_location || '', phone_whatsapp: localDigits(store.phone_whatsapp, country) });
     const [slugEdited, setSlugEdited] = useState(false);
     const [busy, setBusy] = useState(false);
     const current = activities.find((a) => a.key === activity);
@@ -206,12 +209,12 @@ export default function Creation({ activities = [], store, initialTemplate = nul
                                 </Field>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <Field label="Ville" error={errors.city_location}>
-                                        <input value={form.city_location} onChange={set('city_location')} maxLength={120} placeholder="Ex. Douala" className={fieldClass} />
+                                        <input value={form.city_location} onChange={set('city_location')} maxLength={120} placeholder={country.code === 'CM' ? 'Ex. Douala' : 'Votre ville'} className={fieldClass} />
                                     </Field>
                                     <Field label="WhatsApp de la boutique" hint="Pour vous prévenir de chaque commande." error={errors.phone_whatsapp}>
                                         <div className="flex items-center rounded-xl border border-black/10 bg-white focus-within:border-black/30">
-                                            <span className="pl-3.5 text-[15px] text-[#8B8A83]">+237</span>
-                                            <input type="tel" inputMode="numeric" value={form.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder="6XX XX XX XX" aria-label="Numéro WhatsApp"
+                                            <span className="pl-3.5 text-[15px] text-[#8B8A83]">+{country.dial}</span>
+                                            <input type="tel" inputMode="numeric" value={form.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder={phonePlaceholder(country)} aria-label="Numéro WhatsApp"
                                                 className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 text-[15px] focus:ring-0" />
                                         </div>
                                     </Field>

@@ -1,5 +1,5 @@
 @php
-    $money = fn ($v) => number_format((float) $v, 0, ',', ' ').' FCFA';
+    $money = fn ($v) => \App\Payments\Countries::money($v, $user->currency());
     $plan = ucfirst($user->plan);
     $date = $user->subscription_expires_at?->locale('fr')->isoFormat('D MMMM YYYY');
     $heading = match ($type) { 'renewed' => 'Abonnement renouvelé', 'failed' => 'Renouvellement impossible', default => 'Votre abonnement arrive à échéance' };

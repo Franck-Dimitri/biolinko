@@ -8,6 +8,9 @@ import { configureStoreUrls } from '@/Components/Storefront/storeUrl';
 import CookieBanner from '@/Components/CookieBanner';
 import ManagingBanner from '@/Components/ManagingBanner';
 import { configureConsent } from '@/Components/consent';
+import { router } from '@inertiajs/react';
+import { currencyFromPage, setCurrency } from '@/money';
+import { setCountries } from '@/phone';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -22,6 +25,14 @@ createInertiaApp({
     setup({ el, App, props }) {
         configureStoreUrls(props.initialPage?.props?.site);
         configureConsent(props.initialPage?.props?.site);
+        // Devise des montants affichés : réglée avant chaque rendu de page
+        setCurrency(currencyFromPage(props.initialPage?.props));
+        setCountries(props.initialPage?.props?.countries, props.initialPage?.props?.store?.country || props.initialPage?.props?.storeCountry);
+        router.on('navigate', (event) => {
+            const pageProps = event.detail.page.props;
+            setCurrency(currencyFromPage(pageProps));
+            setCountries(null, pageProps?.store?.country || pageProps?.storeCountry);
+        });
         if (import.meta.env.SSR) {
             hydrateRoot(el, <App {...props} />);
             return;

@@ -8,8 +8,9 @@ import {
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { storeUrl } from '@/Components/Storefront/storeUrl';
 import { Breakdown, COUNTRY, SOURCE, VisitsChart } from '@/Components/Dashboard/TrafficParts';
+import { money } from '@/money';
 
-const fcfa = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR')} FCFA`;
+const fcfa = (n) => money(n);
 
 const reveal = (delay = 0) => ({
     initial: { opacity: 0, y: 14 },

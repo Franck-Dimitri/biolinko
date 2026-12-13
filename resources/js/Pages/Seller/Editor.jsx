@@ -193,7 +193,7 @@ function InfoPanel({ info, activities, onSaved, bind, onDirty }) {
             </div>
             <Row label="En une phrase" hint="Sous le nom de la boutique et sur Google." error={errors.description}><textarea rows={2} value={data.description} onChange={set('description')} className={inputCls} /></Row>
             <Row label="À propos" hint="Votre histoire, en quelques phrases." error={errors.about_text}><textarea rows={4} value={data.about_text} onChange={set('about_text')} className={inputCls} /></Row>
-            <Row label="WhatsApp de la boutique" hint="Pour vous prévenir des commandes ; affiché en pied de page." error={errors.phone_whatsapp}><input type="tel" value={data.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder="+237 6XX XX XX XX" className={inputCls} /></Row>
+            <Row label="WhatsApp de la boutique" hint="Pour vous prévenir des commandes ; affiché en pied de page." error={errors.phone_whatsapp}><input type="tel" value={data.phone_whatsapp} onChange={set('phone_whatsapp')} placeholder="Avec l’indicatif, ex. +237 6XX XX XX XX" className={inputCls} /></Row>
             <div className="grid grid-cols-2 gap-3">
                 <Row label="Ville" error={errors.city_location}><input value={data.city_location} onChange={set('city_location')} className={inputCls} /></Row>
                 <Row label="Commande minimum" error={errors.min_order_amount}><input type="number" min="0" step="500" value={data.min_order_amount} onChange={set('min_order_amount')} placeholder="Aucune" className={inputCls} /></Row>

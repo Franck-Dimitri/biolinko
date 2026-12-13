@@ -2,14 +2,13 @@
 
 namespace App\Payments\Orders;
 
-use App\Payments\PaymentException;
-use App\Payments\PaymentManager;
-use App\Payments\Countries;
-
 use App\Models\Order;
 use App\Models\Refund;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Payments\Countries;
+use App\Payments\PaymentException;
+use App\Payments\PaymentManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -21,9 +20,7 @@ use Illuminate\Support\Str;
  */
 class OrderRefunds
 {
-    public function __construct(private PaymentManager $payments)
-    {
-    }
+    public function __construct(private PaymentManager $payments) {}
 
     public static function refundable(Order $order): float
     {
@@ -46,7 +43,7 @@ class OrderRefunds
 
             if ($amount < 1 || $amount > $refundable) {
                 throw new PaymentException($refundable > 0
-                    ? 'Le montant remboursable est de '.number_format($refundable, 0, ',', ' ').' FCFA au maximum.'
+                    ? 'Le montant remboursable est de '.Countries::money($refundable, $o->currency).' au maximum.'
                     : 'Cette commande ne peut pas être remboursée en ligne.');
             }
             if (Refund::where('order_id', $o->id)->where('status', 'processing')->exists()) {
@@ -61,7 +58,7 @@ class OrderRefunds
             $wallet = Wallet::where('store_id', $o->store_id)->lockForUpdate()->first();
             $bucket = $o->funds_released_at ? 'balance_available' : 'balance_held';
             if (! $wallet || (float) $wallet->{$bucket} < $debit) {
-                throw new PaymentException('Solde insuffisant sur le portefeuille pour ce remboursement ('.number_format($debit, 0, ',', ' ').' FCFA nécessaires).');
+                throw new PaymentException('Solde insuffisant sur le portefeuille pour ce remboursement ('.Countries::money($debit, $o->currency).' nécessaires).');
             }
             $wallet->update([$bucket => (float) $wallet->{$bucket} - $debit]);
 

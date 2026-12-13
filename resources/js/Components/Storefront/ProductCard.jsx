@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Heart, Package, Plus } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { productUrl } from '@/Components/Storefront/storeUrl';
+import { money } from '@/money';
 
 export function productImage(product) {
     return product?.image_url || product?.images?.[0] || null;
@@ -100,7 +101,7 @@ export default function ProductCard({ product, storeSlug, primaryColor, primaryT
                     {product.title}
                 </h4>
                 <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-2">
-                    <span className="whitespace-nowrap text-[15px] font-semibold tabular-nums text-[color:var(--ink,#141412)]">{price.toLocaleString('fr-FR')} FCFA</span>
+                    <span className="whitespace-nowrap text-[15px] font-semibold tabular-nums text-[color:var(--ink,#141412)]">{money(price)}</span>
                     {isPromo && <span className="whitespace-nowrap text-[13px] tabular-nums text-[color:var(--mu,#8B8A83)] line-through">{Math.ceil(product.price_vendor).toLocaleString('fr-FR')}</span>}
                 </div>
             </a>

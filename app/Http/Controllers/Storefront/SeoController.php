@@ -245,7 +245,7 @@ class SeoController extends Controller
             $price = (float) ($p->promoActive() ? $p->promo_price : $p->price_vendor);
             $state = $p->fulfillment === 'made_to_order' ? 'sur commande' : ((int) $p->stock > 0 ? 'en stock' : 'épuisé');
             $desc = Seo::text($p->description, 140);
-            $out[] = "- [{$p->title}](".StoreUrl::product($store, $p->slug).') : '.Seo::money($price).($p->promoActive() ? ' (promotion)' : '')." · {$state}".($desc ? " · {$desc}" : '');
+            $out[] = "- [{$p->title}](".StoreUrl::product($store, $p->slug).') : '.Seo::money($price, $store->currency).($p->promoActive() ? ' (promotion)' : '')." · {$state}".($desc ? " · {$desc}" : '');
         }
         if ($store->products->isEmpty()) {
             $out[] = 'Aucun produit en ligne pour le moment.';

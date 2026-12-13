@@ -12,7 +12,7 @@
     $isPaid = $order->payment_status === 'paid' || in_array($order->status, ['paid', 'in_delivery', 'delivered'], true);
     $isCancelled = in_array($order->status, ['cancelled', 'failed'], true);
     $fees = (float) $order->saas_margin + (float) $order->api_fee;
-    $money = fn ($n) => number_format((float) $n, 0, ',', ' ').' FCFA';
+    $money = fn ($n) => \App\Payments\Countries::money($n, $order->currency);
     // Les plans payants émettent des factures 100 % à leur marque
     $showBiolinko = ! ($seller && $seller->hasPlan('pro'));
 

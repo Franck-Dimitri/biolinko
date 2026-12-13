@@ -1,5 +1,5 @@
 @php
-    $money = fn ($n) => number_format((float) $n, 0, ',', ' ').' FCFA';
+    $money = fn ($n) => \App\Payments\Countries::money($n, $order->currency);
     $fees = (float) $order->saas_margin + (float) $order->api_fee;
     $isPaid = $order->payment_status === 'paid';
     $line = 'padding: 6px 0; font-size: 14px;';

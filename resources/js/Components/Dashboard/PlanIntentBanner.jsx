@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { Sparkles } from 'lucide-react';
+import { money } from '@/money';
 
 const NAMES = { pro: 'Pro', growth: 'Growth', business: 'Business' };
 
@@ -13,7 +14,7 @@ export default function PlanIntentBanner({ plan, action }) {
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <p>
                 Plan <strong>{NAMES[plan]}</strong>
-                {prices[plan] ? ` · ${Number(prices[plan]).toLocaleString('fr-FR')} FCFA / mois` : ''} sélectionné.{' '}
+                {prices[plan] ? ` · ${money(prices[plan])} / mois` : ''} sélectionné.{' '}
                 {action} vous arriverez directement sur le paiement de votre abonnement.
             </p>
         </div>

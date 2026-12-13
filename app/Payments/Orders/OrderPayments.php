@@ -29,7 +29,7 @@ class OrderPayments
         // Garde-fou pour toute commande payée en ligne (panier, lien de paiement, relance, facture)
         $minOrder = Countries::minOrder($order->payment_country ?: 'CM');
         if ((float) $order->price_vendor < $minOrder) {
-            throw new PaymentException('Le paiement en ligne est possible à partir de '.number_format($minOrder, 0, ',', ' ').' FCFA.');
+            throw new PaymentException('Le paiement en ligne est possible à partir de '.Countries::money($minOrder, $order->currency).'.');
         }
 
         $country = $order->payment_country ?: 'CM';

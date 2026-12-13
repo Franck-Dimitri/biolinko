@@ -9,6 +9,7 @@ import PaymentStatus from '@/Components/Storefront/Checkout/PaymentStatus';
 import { track } from '@/Components/Storefront/pixels';
 import { OperatorLogo } from '@/Components/Landing/Illustrations';
 import { storeTheme } from '@/Components/Storefront/Design/theme';
+import { countryInfo, detectOperator as guessOperator, formatLocal, internationalPhone, isValidPhone, phonePlaceholder } from '@/phone';
 
 const CUSTOMER_KEY = 'biolinko_cust_info';
 const DEFAULT_CITIES = ['Douala', 'Yaoundé', 'Bafoussam', 'Garoua', 'Bamenda', 'Kribi'];
@@ -36,19 +37,10 @@ const OPERATOR_INFO = {
     MOOV: { label: 'Moov Money', logo: 'MOOV' },
     VODACOM: { label: 'M-Pesa', logo: 'MPESA' },
     FREE: { label: 'Free Money', logo: null },
+    TELECEL: { label: 'Telecel Cash', logo: null },
+    AIRTELTIGO: { label: 'AirtelTigo Money', logo: null },
 };
 
-// Même règle que HrSkillsPayService::detectOperator (69, 64, 655-659 = Orange).
-export function detectOperator(rawPhone) {
-    const digits = String(rawPhone || '').replace(/\D/g, '').replace(/^237/, '');
-    if (digits.length < 2) return null;
-    return /^6(9|4|5[5-9])/.test(digits) ? 'ORANGE' : 'MTN';
-}
-
-function formatLocalPhone(raw) {
-    const d = String(raw || '').replace(/\D/g, '').replace(/^237/, '').slice(0, 9);
-    return d.replace(/^(\d{3})(\d{0,2})(\d{0,2})(\d{0,2}).*/, (_, a, b, c, e) => [a, b, c, e].filter(Boolean).join(' '));
-}
 
 function readSaved() {
     try { return JSON.parse(localStorage.getItem(CUSTOMER_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -91,12 +83,18 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
     const zones = store?.delivery_zones || [];
     const hasZones = zones.length > 0;
     const othersDelivered = !hasZones || (store?.delivery_other_fee !== null && store?.delivery_other_fee !== undefined);
-    const CITIES = hasZones ? zones.map((z) => z.name) : DEFAULT_CITIES;
+    // Villes proposées : zones du vendeur, sinon grandes villes du Cameroun ; ailleurs le client saisit sa ville
+    const inCameroon = (store?.country || 'CM') === 'CM';
+    const CITIES = hasZones ? zones.map((z) => z.name) : (inCameroon ? DEFAULT_CITIES : []);
+    // Numéros au format du pays de la boutique (indicatif, longueur, opérateurs)
+    const country = countryInfo(usePage().props.countries, store?.country);
+    const formatLocalPhone = (raw) => formatLocal(raw, country);
+    const detectOperator = (raw) => guessOperator(raw, country);
 
     const operators = (usePage().props.payments?.operators?.[store?.country || 'CM'] || ['MTN', 'ORANGE']).filter((o) => OPERATOR_INFO[o]);
     const [form, setForm] = useState({
         customer_phone: '', customer_name: '', customer_email: '',
-        delivery_city: hasZones ? zones[0].name : 'Douala', delivery_address: '', notes: '', operator: '',
+        delivery_city: hasZones ? zones[0].name : (inCameroon ? 'Douala' : ''), delivery_address: '', notes: '', operator: '',
     });
     const [operatorTouched, setOperatorTouched] = useState(false);
     const minDate = schedule ? earliestDate(schedule.minHours) : null;
@@ -112,7 +110,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
     // WhatsApp du client (contact du vendeur) ; le numéro à débiter est le même par défaut
     const [whatsapp, setWhatsapp] = useState('');
     const [samePhone, setSamePhone] = useState(true);
-    const [otherCity, setOtherCity] = useState(false);
+    const [otherCity, setOtherCity] = useState(CITIES.length === 0);
     const [showExtras, setShowExtras] = useState(false);
     const [showSummary, setShowSummary] = useState(false);
     const [welcome, setWelcome] = useState(null);
@@ -180,10 +178,11 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
 
     const set = (field, value) => setForm((f) => ({ ...f, [field]: value }));
     const waDigits = whatsapp.replace(/\D/g, '');
-    const whatsappOk = waDigits.length === 9;
+    const whatsappOk = isValidPhone(waDigits, country);
+    const waIntl = internationalPhone(waDigits, country);
     // Numéro débité : celui du WhatsApp, sauf si le client en indique un autre
     const digits = samePhone ? waDigits : form.customer_phone.replace(/\D/g, '');
-    const phoneOk = digits.length === 9;
+    const phoneOk = isValidPhone(digits, country);
     const contactOk = form.customer_name.trim().length > 1 && whatsappOk;
     const paymentOk = phoneOk && !!form.operator;
     const detailsOk = form.customer_name.trim().length > 1 && form.delivery_address.trim().length > 2 && form.delivery_city.trim()
@@ -193,7 +192,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
     useEffect(() => {
         if (!whatsappOk || lookedUp.current === waDigits) return;
         lookedUp.current = waDigits;
-        axios.get(route('checkout.lookupCustomer'), { params: { phone: `237${waDigits}`, store_id: store?.id } })
+        axios.get(route('checkout.lookupCustomer'), { params: { phone: waIntl, store_id: store?.id } })
             .then(({ data }) => {
                 if (!data.found) return;
                 const c = data.customer;
@@ -222,7 +221,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
     const submit = async (e) => {
         e.preventDefault();
         if (submitting || disabled || belowMin || notDelivered) return;
-        if (!contactOk) return setError('Indiquez votre nom et votre numéro WhatsApp à 9 chiffres : le vendeur vous y contacte pour la livraison.');
+        if (!contactOk) return setError('Indiquez votre nom et un numéro WhatsApp valide : le vendeur vous y contacte pour la livraison.');
         if (!detailsOk) return setError('Indiquez votre ville et votre quartier pour la livraison.');
 
         setError('');
@@ -238,8 +237,8 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                 store_id: store.id,
                 ...form,
                 // Le numéro à débiter et l'opérateur se choisissent sur la page de paiement (WhatsApp par défaut)
-                customer_phone: `237${waDigits}`,
-                customer_whatsapp: `237${waDigits}`,
+                customer_phone: waIntl,
+                customer_whatsapp: waIntl,
                 operator: null,
                 defer_payment: true,
                 promo_code: promo?.code || null,
@@ -258,7 +257,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                     redirect_url: data.redirect_url,
                     amount: data.amount || total,
                     operator: data.operator || form.operator,
-                    phone: `+237 ${formatLocalPhone(digits)}`,
+                    phone: `+${country.dial} ${formatLocalPhone(digits)}`,
                 });
             } else if (data.redirect_url) {
                 onPaid?.();
@@ -330,8 +329,8 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                             <div>
                                 <label htmlFor="co-whatsapp" className={labelClass}>Numéro WhatsApp</label>
                                 <div className="flex gap-2">
-                                    <span className="flex h-10 items-center rounded-[var(--rb,9999px)] border border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:var(--sf,#F6F5F1)] px-3.5 text-sm text-[color:var(--mu,#5F5E58)]">+237</span>
-                                    <input id="co-whatsapp" type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder="6XX XX XX XX" value={whatsapp}
+                                    <span className="flex h-10 items-center rounded-[var(--rb,9999px)] border border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:var(--sf,#F6F5F1)] px-3.5 text-sm text-[color:var(--mu,#5F5E58)]">+{country.dial}</span>
+                                    <input id="co-whatsapp" type="tel" inputMode="numeric" autoComplete="tel-national" required placeholder={phonePlaceholder(country)} value={whatsapp}
                                         onChange={(e) => setWhatsapp(formatLocalPhone(e.target.value))} className={`${fieldClass} tracking-wide`} />
                                 </div>
                             </div>

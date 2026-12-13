@@ -8,14 +8,12 @@ import {
     Badge, Button, Card, CardHeader, SubPage, Empty, Field, PageHeader, PlanLock, SearchInput, Stat, Table, Tabs,
     fcfa, fieldClass, shortDate,
 } from '@/Components/Dashboard/UI';
+import { waNumber as toWa } from '@/phone';
 
 const VARIABLES = [['{prenom}', 'Prénom'], ['{ville}', 'Ville'], ['{nom_boutique}', 'Boutique'], ['{lien_produit}', 'Lien']];
 
-const waNumber = (raw) => {
-    let n = (raw || '').replace(/\D/g, '');
-    if (n.length === 9) n = `237${n}`;
-    return n;
-};
+// Numéro wa.me : indicatif du pays du vendeur pour les anciens numéros enregistrés sans indicatif
+const waNumber = (raw) => toWa(raw);
 
 function CampaignDialog({ open, onClose, store, recipients, products, smartLinks, quota }) {
     const { errors, whatsappAutomatic } = usePage().props;

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderReport;
 use App\Models\Wallet;
+use App\Payments\Countries;
 use App\Payments\Orders\OrderRefunds;
 use App\Payments\PaymentException;
 use App\Services\Whatsapp\WhatsappGatewayService;
@@ -184,10 +185,10 @@ class OrderController extends Controller
             return back()->withErrors(['refund' => $e->getMessage()]);
         }
 
-        $amount = number_format((float) $refund->amount, 0, ',', ' ');
+        $amount = Countries::money($refund->amount, $order->currency);
 
         return back()->with('message', $refund->status === 'completed'
-            ? "Remboursement de {$amount} FCFA envoyé au client."
-            : "Remboursement de {$amount} FCFA en cours : le client le recevra dès la confirmation de l’opérateur.");
+            ? "Remboursement de {$amount} envoyé au client."
+            : "Remboursement de {$amount} en cours : le client le recevra dès la confirmation de l’opérateur.");
     }
 }

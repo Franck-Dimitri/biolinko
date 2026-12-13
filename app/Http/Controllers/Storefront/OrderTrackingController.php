@@ -82,7 +82,7 @@ class OrderTrackingController extends Controller
                 'image' => $i->product?->image_url ?: ($i->product?->images[0] ?? null), 'customizations' => $i->customizations ?? [],
             ]),
             'store' => $order->store->forPublic(),
-            'country' => ['code' => $country, 'dial' => $c['dial'], 'operators' => array_keys($c['operators']), 'prefixes' => $c['prefixes'] ?? []],
+            'country' => ['code' => $country, 'dial' => $c['dial'], 'digits' => (array) $c['digits'], 'operators' => array_keys($c['operators']), 'prefixes' => $c['prefixes'] ?? []],
             'trackUrl' => StoreUrl::track($trackOrder),
             'addonOf' => $order->parent?->tracking_code,
             'storeHome' => StoreUrl::home($order->store),

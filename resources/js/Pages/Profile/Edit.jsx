@@ -36,7 +36,7 @@ function ProfileForm({ user, mustVerifyEmail, status }) {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="Nom complet" error={errors.name}><input value={data.name} onChange={(e) => setData('name', e.target.value)} required autoComplete="name" className={fieldClass} /></Field>
                     <Field label="Numéro WhatsApp" hint="Pour les alertes de ventes et vos retraits." error={errors.phone_whatsapp}>
-                        <input type="tel" value={data.phone_whatsapp} onChange={(e) => setData('phone_whatsapp', e.target.value)} placeholder="+237 6XX XX XX XX" autoComplete="tel" className={fieldClass} />
+                        <input type="tel" value={data.phone_whatsapp} onChange={(e) => setData('phone_whatsapp', e.target.value)} placeholder="Numéro avec indicatif, ex. +237 6XX XX XX XX" autoComplete="tel" className={fieldClass} />
                     </Field>
                 </div>
                 <Field label="Adresse e-mail" hint={data.email !== user.email ? 'Vous devrez valider la nouvelle adresse.' : undefined} error={errors.email}>

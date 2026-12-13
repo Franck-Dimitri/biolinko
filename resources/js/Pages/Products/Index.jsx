@@ -7,6 +7,7 @@ import { AlertTriangle, Copy, Eye, ImagePlus, MoreHorizontal, Package, Pencil, P
 import { compressImages } from '@/Utils/imageCompressor';
 import { EXTRA_LABELS, productProfile } from '@/Components/Products/productProfiles';
 import { Badge, Button, Empty, Field, PageHeader, SubPage, PlanLock, SearchInput, Stat, Tabs, fcfa, fieldClass, reveal } from '@/Components/Dashboard/UI';
+import { currencySymbol, money } from '@/money';
 
 const LOW_STOCK = 3;
 const isPromo = (p) => p.is_promo && Number(p.promo_price) > 0 && Number(p.promo_price) < Number(p.price_vendor);
@@ -17,7 +18,7 @@ function SeoFields({ data, setData, errors, store }) {
     const price = Number(data.is_promo && data.promo_price ? data.promo_price : data.price_vendor) || 0;
     const autoTitle = `${data.title || 'Nom du produit'} | ${store?.name || 'Ma boutique'}`;
     const plain = String(data.description || '').replace(/\s+/g, ' ').trim();
-    const autoDesc = `${data.title || 'Ce produit'} à ${price.toLocaleString('fr-FR')} FCFA chez ${store?.name || 'ma boutique'}. ${plain}`.slice(0, 160);
+    const autoDesc = `${data.title || 'Ce produit'} à ${money(price)} chez ${store?.name || 'ma boutique'}. ${plain}`.slice(0, 160);
     const title = data.seo_title || autoTitle;
     const desc = data.seo_description || autoDesc;
     const counter = (v, max) => <span className={`text-[12px] tabular-nums ${v.length > max ? 'text-[#B91C1C]' : 'text-[#8B8A83]'}`}>{v.length}/{max}</span>;
@@ -354,7 +355,7 @@ function ProductEditor({ product, onClose, limits, categories = [], store, templ
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={profile.price || 'Prix'} error={errors.price_vendor}>
-                        <div className="relative"><input aria-label="Prix" required type="number" min="0" inputMode="numeric" value={data.price_vendor} onChange={(e) => setData('price_vendor', e.target.value)} className={`${fieldClass} pr-14`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[#8B8A83]">FCFA</span></div>
+                        <div className="relative"><input aria-label="Prix" required type="number" min="0" inputMode="numeric" value={data.price_vendor} onChange={(e) => setData('price_vendor', e.target.value)} className={`${fieldClass} pr-14`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-[#8B8A83]">{currencySymbol()}</span></div>
                     </Field>
                     {made ? (
                         <Field label={profile.service ? 'Réservable dans un délai de' : 'Délai de préparation'} error={errors.lead_time_hours}>

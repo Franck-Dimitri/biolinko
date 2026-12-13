@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Payments\Countries;
+use App\Payments\Orders\OrderRefunds;
+use App\Payments\PaymentException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,15 +28,15 @@ class AdminTransactionController extends Controller
             default => null,
         };
 
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('tracking_code', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%")
-                  ->orWhere('payment_reference', 'like', "%{$search}%")
-                  ->orWhereHas('store', function ($sq) use ($search) {
-                      $sq->where('name', 'like', "%{$search}%");
-                  });
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_phone', 'like', "%{$search}%")
+                    ->orWhere('payment_reference', 'like', "%{$search}%")
+                    ->orWhereHas('store', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -61,7 +64,7 @@ class AdminTransactionController extends Controller
     /**
      * Rembourse le client par virement Mobile Money (total ou partiel).
      */
-    public function refund(Request $request, Order $order, \App\Payments\Orders\OrderRefunds $refunds): RedirectResponse
+    public function refund(Request $request, Order $order, OrderRefunds $refunds): RedirectResponse
     {
         // Admin : arbitrage d'un litige
         $data = $request->validate([
@@ -71,14 +74,14 @@ class AdminTransactionController extends Controller
 
         try {
             $refund = $refunds->refund($order, (float) $data['amount'], $data['reason'], $request->user());
-        } catch (\App\Payments\PaymentException $e) {
+        } catch (PaymentException $e) {
             return back()->withErrors(['refund' => $e->getMessage()]);
         }
 
-        $amount = number_format((float) $refund->amount, 0, ',', ' ');
+        $amount = Countries::money($refund->amount, $order->currency);
 
         return back()->with('message', $refund->status === 'completed'
-            ? "Remboursement de {$amount} FCFA envoyé au client."
-            : "Remboursement de {$amount} FCFA en cours : le client le recevra dès la confirmation de l’opérateur.");
+            ? "Remboursement de {$amount} envoyé au client."
+            : "Remboursement de {$amount} en cours : le client le recevra dès la confirmation de l’opérateur.");
     }
 }

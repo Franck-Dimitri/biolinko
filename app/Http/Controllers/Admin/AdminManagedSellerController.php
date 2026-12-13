@@ -25,14 +25,20 @@ class AdminManagedSellerController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['country' => strtoupper((string) ($request->input('country') ?: 'CM'))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'country' => ['required', 'string', 'in:'.implode(',', array_keys(Countries::enabled()))],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'phone_whatsapp' => ['required', 'string', 'max:50', function ($attr, $value, $fail) {
+            'phone_whatsapp' => ['required', 'string', 'max:50', function ($attr, $value, $fail) use ($request) {
+                if (! Countries::isEnabled((string) $request->input('country'))) {
+                    return;
+                }
                 try {
-                    Countries::formatPhone('CM', (string) $value);
+                    Countries::formatPhone((string) $request->input('country'), (string) $value);
                 } catch (\InvalidArgumentException $e) {
-                    $fail('Entrez un numéro WhatsApp camerounais valide (9 chiffres, ex. 6XX XX XX XX).');
+                    $fail($e->getMessage());
                 }
             }],
             'store_name' => ['required', 'string', 'max:60'],
@@ -45,7 +51,7 @@ class AdminManagedSellerController extends Controller
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
-                'phone_whatsapp' => '+'.Countries::formatPhone('CM', (string) $data['phone_whatsapp']),
+                'phone_whatsapp' => '+'.Countries::formatPhone($data['country'], (string) $data['phone_whatsapp']),
                 'role' => 'seller',
                 'plan' => 'starter',
                 // Mot de passe inconnu de tous : le vendeur choisit le sien avec son lien d'accès
@@ -53,7 +59,7 @@ class AdminManagedSellerController extends Controller
                 'managed_by' => $request->user()->id,
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
-            $user->ensureStore($data['store_slug'], trim($data['store_name']))->update(['business_type' => $data['business_type']]);
+            $user->ensureStore($data['store_slug'], trim($data['store_name']), $data['country'])->update(['business_type' => $data['business_type']]);
 
             return $user;
         });

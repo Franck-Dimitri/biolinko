@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
-
 use App\Models\Subscription;
 use App\Models\User;
 use App\Payments\Countries;
 use App\Payments\PaymentException;
 use App\Payments\Subscriptions\SubscriptionPayments;
+use App\Payments\Subscriptions\SubscriptionRenewals;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -19,9 +19,7 @@ use Inertia\Response;
 
 class SubscriptionController extends Controller
 {
-    public function __construct(protected SubscriptionPayments $subscriptionPayments)
-    {
-    }
+    public function __construct(protected SubscriptionPayments $subscriptionPayments) {}
 
     public function index(Request $request): Response
     {
@@ -53,7 +51,7 @@ class SubscriptionController extends Controller
             [
                 'id' => 'pro',
                 'name' => 'Pro',
-                'price' => User::planPrice('pro'),
+                'price' => $user->localPlanPrice('pro'),
                 'tagline' => 'Pour les commerçants actifs',
                 'popular' => true,
                 'features' => [
@@ -70,7 +68,7 @@ class SubscriptionController extends Controller
             [
                 'id' => 'growth',
                 'name' => 'Growth',
-                'price' => User::planPrice('growth'),
+                'price' => $user->localPlanPrice('growth'),
                 'tagline' => 'Pour accélérer vos ventes',
                 'features' => [
                     'Tout le plan Pro',
@@ -84,7 +82,7 @@ class SubscriptionController extends Controller
             [
                 'id' => 'business',
                 'name' => 'Business',
-                'price' => User::planPrice('business'),
+                'price' => $user->localPlanPrice('business'),
                 'tagline' => 'Pour les marques établies',
                 'features' => [
                     'Tout le plan Growth',
@@ -141,7 +139,7 @@ class SubscriptionController extends Controller
                 'products_count' => $store ? $store->products()->count() : 0,
                 // Jours offerts si le vendeur passe à ce plan (conversion des jours restants)
                 'auto_renew' => (bool) $user->auto_renew,
-                'wallet_balance' => \App\Payments\Subscriptions\SubscriptionRenewals::balance($user),
+                'wallet_balance' => SubscriptionRenewals::balance($user),
                 'conversion_days' => collect(['pro', 'growth', 'business'])->mapWithKeys(fn ($p) => [$p => $user->planConversionDays($p)]),
             ],
             'plans' => $plans,
@@ -179,7 +177,7 @@ class SubscriptionController extends Controller
         $targetPlan = strtolower($validated['plan']);
         $cycleMonths = (int) ($validated['cycle'] ?? 1);
 
-        $monthlyPrice = User::planPrice($targetPlan);
+        $monthlyPrice = $user->localPlanPrice($targetPlan);
 
         // Downgrade / Switch to Starter plan is free & instant
         if ($monthlyPrice === 0) {
@@ -207,14 +205,14 @@ class SubscriptionController extends Controller
         // Paiement avec le solde du portefeuille : immédiat, sans demande sur le téléphone
         if (($validated['method'] ?? 'momo') === 'wallet') {
             try {
-                $sub = app(\App\Payments\Subscriptions\SubscriptionRenewals::class)->payWithWallet($user, $targetPlan, $cycleMonths);
+                $sub = app(SubscriptionRenewals::class)->payWithWallet($user, $targetPlan, $cycleMonths);
             } catch (PaymentException $e) {
                 return response()->json(['error' => $e->getMessage()], 422);
             }
 
             return response()->json([
                 'success' => true, 'requires_ussd' => false, 'paid' => true,
-                'message' => 'Abonnement '.ucfirst($targetPlan).' activé jusqu’au '.$user->fresh()->subscription_expires_at->format('d/m/Y').'. '.number_format((float) $sub->amount, 0, ',', ' ').' FCFA prélevés sur votre solde.',
+                'message' => 'Abonnement '.ucfirst($targetPlan).' activé jusqu’au '.$user->fresh()->subscription_expires_at->format('d/m/Y').'. '.Countries::money($sub->amount, $user->currency()).' prélevés sur votre solde.',
             ]);
         }
 
@@ -259,7 +257,7 @@ class SubscriptionController extends Controller
 
         // Demande de paiement Mobile Money (agrégateur configuré)
         try {
-            $result = $this->subscriptionPayments->start($subscription, $formattedPhone, strtoupper($operatorChoice));
+            $result = $this->subscriptionPayments->start($subscription, $formattedPhone, strtoupper($operatorChoice), $user->store?->country ?: 'CM');
         } catch (\Throwable $e) {
             Log::error('Subscription payment start failed', ['user_id' => $user->id, 'err' => $e->getMessage()]);
             $subscription->update(['payment_status' => 'failed']);
@@ -339,7 +337,7 @@ class SubscriptionController extends Controller
     }
 
     /** Active ou désactive le prélèvement automatique sur le portefeuille à l'échéance. */
-    public function toggleAutoRenew(Request $request): \Illuminate\Http\RedirectResponse
+    public function toggleAutoRenew(Request $request): RedirectResponse
     {
         $user = $request->user()->refresh();
         $user->update(['auto_renew' => ! $user->auto_renew]);

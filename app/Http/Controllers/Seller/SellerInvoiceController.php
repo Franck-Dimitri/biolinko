@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
-
 use App\Models\Customer;
 use App\Models\Order;
+use App\Payments\Countries;
 use App\Services\Sales\OrderInvoiceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +32,7 @@ class SellerInvoiceController extends Controller
         $user = Auth::user();
         $store = $user->store;
 
-        if (!$store) {
+        if (! $store) {
             return Inertia::render('Seller/Invoices/Index', [
                 'invoices' => [
                     'data' => [],
@@ -59,8 +59,8 @@ class SellerInvoiceController extends Controller
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('tracking_code', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%");
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_phone', 'like', "%{$search}%");
             });
         }
 
@@ -83,8 +83,8 @@ class SellerInvoiceController extends Controller
 
         $paidOrders = $allOrders->where('payment_status', 'paid');
 
-        $onlinePaidOrders = $paidOrders->filter(fn($o) => !$o->is_manual);
-        $manualPaidOrders = $paidOrders->filter(fn($o) => $o->is_manual);
+        $onlinePaidOrders = $paidOrders->filter(fn ($o) => ! $o->is_manual);
+        $manualPaidOrders = $paidOrders->filter(fn ($o) => $o->is_manual);
 
         // À encaisser : factures manuelles émises mais pas encore réglées
         $pendingOrders = $allOrders->filter(fn ($o) => $o->is_manual && $o->payment_status === 'pending' && $o->status === 'pending');
@@ -138,8 +138,10 @@ class SellerInvoiceController extends Controller
         ]);
 
         $total = collect($validated['items'])->sum(fn ($it) => $it['quantity'] * $it['unit_price']);
-        if ($total < 100) {
-            return back()->withErrors(['items' => 'Le total de la facture doit être d’au moins 100 FCFA.']);
+        // Minimum de l'opérateur : 100 FCFA, l'équivalent ailleurs (un dixième du minimum de commande)
+        $minInvoice = max(1, (int) round(Countries::minOrder($store->country ?: 'CM') / 10));
+        if ($total < $minInvoice) {
+            return back()->withErrors(['items' => 'Le total de la facture doit être d’au moins '.Countries::money($minInvoice, $store->currency).'.']);
         }
 
         $customer = Customer::firstOrNew(['phone' => $validated['customer_phone']]);
@@ -220,7 +222,9 @@ class SellerInvoiceController extends Controller
         $status = $validated['status'];
         $order->update([
             'status' => $status,
-            'payment_status' => match ($status) { 'paid' => 'paid', 'cancelled' => 'failed', default => 'pending' },
+            'payment_status' => match ($status) {
+                'paid' => 'paid', 'cancelled' => 'failed', default => 'pending'
+            },
             'paid_at' => $status === 'paid' ? ($order->paid_at ?? now()) : null,
         ]);
 
@@ -235,7 +239,7 @@ class SellerInvoiceController extends Controller
     public function sendReminder(Request $request, Order $order): RedirectResponse
     {
         $user = Auth::user();
-        if (!$user->store || $order->store_id !== $user->store->id) {
+        if (! $user->store || $order->store_id !== $user->store->id) {
             abort(403);
         }
 
@@ -253,14 +257,13 @@ class SellerInvoiceController extends Controller
         return back()->with('message', 'Rappel envoyé par e-mail à '.$order->customer_email.'.');
     }
 
-
     /**
      * Download PDF invoice for an order.
      */
     public function download(Order $order)
     {
         $user = Auth::user();
-        if (!$user->store || ($order->store_id !== $user->store->id && $user->role !== 'admin')) {
+        if (! $user->store || ($order->store_id !== $user->store->id && $user->role !== 'admin')) {
             abort(403, 'Accès non autorisé à cette facture.');
         }
 
@@ -281,7 +284,7 @@ class SellerInvoiceController extends Controller
     public function preview(Order $order)
     {
         $user = Auth::user();
-        if (!$user->store || ($order->store_id !== $user->store->id && $user->role !== 'admin')) {
+        if (! $user->store || ($order->store_id !== $user->store->id && $user->role !== 'admin')) {
             abort(403, 'Accès non autorisé à cette facture.');
         }
 
@@ -289,7 +292,7 @@ class SellerInvoiceController extends Controller
 
         return response($pdfOutput, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="Facture_' . $order->tracking_code . '.pdf"',
+            'Content-Disposition' => 'inline; filename="Facture_'.$order->tracking_code.'.pdf"',
         ]);
     }
 }

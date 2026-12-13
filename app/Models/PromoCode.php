@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Payments\Countries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -43,7 +44,7 @@ class PromoCode extends Model
             return [0, 'Ce code promo a atteint son nombre maximum d’utilisations.'];
         }
         if ($this->min_subtotal !== null && $goods < (float) $this->min_subtotal) {
-            return [0, 'Ce code est valable dès '.number_format((float) $this->min_subtotal, 0, ',', ' ').' FCFA d’achat.'];
+            return [0, 'Ce code est valable dès '.Countries::money($this->min_subtotal, $this->store?->currency).' d’achat.'];
         }
 
         $discount = $this->type === 'percent'
@@ -57,6 +58,6 @@ class PromoCode extends Model
     {
         return $this->type === 'percent'
             ? rtrim(rtrim(number_format((float) $this->value, 2, ',', ''), '0'), ',').' %'
-            : number_format((float) $this->value, 0, ',', ' ').' FCFA';
+            : Countries::money($this->value, $this->store?->currency);
     }
 }

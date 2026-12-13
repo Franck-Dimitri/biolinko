@@ -1,6 +1,7 @@
 // Pixels publicitaires du vendeur (Meta, TikTok, Google). Chargés une fois par page, jamais en aperçu
 // ni pour le vendeur lui-même, pour ne pas fausser ses statistiques. Uniquement si le visiteur a accepté les cookies.
 import { getConsent } from '@/Components/consent';
+import { currentCurrency } from '@/money';
 
 const ids = { fb: null, tt: null, ga: null };
 let pending = null; // boutique en attente du choix du visiteur
@@ -68,10 +69,10 @@ export function initPixels(store, { disabled = false } = {}) {
 const GA_NAMES = { PageView: 'page_view', ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout', Purchase: 'purchase' };
 const TT_NAMES = { ViewContent: 'ViewContent', AddToCart: 'AddToCart', InitiateCheckout: 'InitiateCheckout', Purchase: 'CompletePayment' };
 
-/** Événement standard : PageView, ViewContent, AddToCart, InitiateCheckout, Purchase. value en FCFA. */
+/** Événement standard : PageView, ViewContent, AddToCart, InitiateCheckout, Purchase. value dans la devise de la boutique. */
 export function track(event, { value, id, name } = {}) {
     if (typeof window === 'undefined' || getConsent() !== 'accepted') return;
-    const data = value != null ? { value: Number(value), currency: 'XAF' } : {};
+    const data = value != null ? { value: Number(value), currency: currentCurrency() } : {};
     try {
         if (ids.fb && window.fbq) window.fbq('track', event, { ...data, ...(id ? { content_ids: [String(id)], content_type: 'product' } : {}) });
         if (ids.tt && window.ttq) event === 'PageView' ? window.ttq.page() : window.ttq.track(TT_NAMES[event], { ...data, ...(id ? { content_id: String(id), content_name: name } : {}) });

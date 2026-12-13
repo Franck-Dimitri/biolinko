@@ -7,7 +7,8 @@ import StorefrontLayout from '@/Layouts/StorefrontLayout';
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock, Eye, MessageSquare, Minus, Plus, Share2, ShieldCheck, ShoppingBag, Smartphone, Star, Store, Truck } from 'lucide-react';
 import { EASE_OUT, Reveal, Stagger, StaggerItem } from '@/Components/UI/Motion';
 import ProductCard, { ProductImage } from '@/Components/Storefront/ProductCard';
-import useCart, { durationLabel, earliestDate, leadTimeLabel, optionPrice } from '@/Components/Storefront/useCart';
+import useCart, { durationLabel, earliestDate, formatFcfa, leadTimeLabel, optionPrice } from '@/Components/Storefront/useCart';
+import { money } from '@/money';
 import SizeGuide from '@/Components/Storefront/SizeGuide';
 import ProductReviews from '@/Components/Storefront/ProductReviews';
 import { storeUrl } from '@/Components/Storefront/storeUrl';
@@ -182,7 +183,7 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
 
                             <StaggerItem className="flex items-baseline gap-3">
                                 <motion.span key={unitPrice} initial={{ opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }} className="text-2xl font-semibold tracking-[-0.02em] text-[color:var(--ink,#141412)]">
-                                    {Math.ceil(unitPrice).toLocaleString('fr-FR')} FCFA
+                                    {formatFcfa(unitPrice)}
                                 </motion.span>
                                 {isPromo && <span className="text-base text-[color:var(--mu,#5F5E58)] line-through">{Math.ceil(product.price_vendor).toLocaleString('fr-FR')}</span>}
                             </StaggerItem>
@@ -222,7 +223,7 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
                                                 <select id={`field-${i}`} value={answers[f.label] || ''} onChange={(e) => setAnswers((a) => ({ ...a, [f.label]: e.target.value }))}
                                                     className="h-11 w-full rounded-[min(var(--r,12px),12px)] border border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:var(--bg,#FFFFFF)] px-3.5 text-[15px] text-[color:var(--ink,#141412)] focus:border-[color:color-mix(in_srgb,var(--ink,#000000)_40%,transparent)] focus:ring-0">
                                                     <option value="">Choisir…</option>
-                                                    {(f.options || []).map((o) => <option key={o} value={o}>{o}{optionPrice(f, o) ? ` (+${optionPrice(f, o).toLocaleString('fr-FR')} FCFA)` : ''}</option>)}
+                                                    {(f.options || []).map((o) => <option key={o} value={o}>{o}{optionPrice(f, o) ? ` (+${money(optionPrice(f, o))})` : ''}</option>)}
                                                 </select>
                                             ) : (
                                                 <input id={`field-${i}`} type="text" maxLength={300} value={answers[f.label] || ''} onChange={(e) => setAnswers((a) => ({ ...a, [f.label]: e.target.value }))}
@@ -240,7 +241,7 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
                                     <motion.span key={quantity} initial={{ scale: 0.7 }} animate={{ scale: 1 }} className="w-8 text-center font-medium text-[color:var(--ink,#141412)]">{soldOut ? 0 : quantity}</motion.span>
                                     <button type="button" aria-label="Ajouter un" disabled={soldOut || quantity >= maxQ} onClick={() => setQuantity(Math.min(maxQ, quantity + 1))} className="flex h-9 w-9 items-center justify-center text-[color:var(--ink,#141412)] disabled:opacity-40"><Plus className="h-4 w-4" /></button>
                                 </div>
-                                {!soldOut && quantity > 1 && <span className="text-sm text-[color:var(--mu,#5F5E58)]">Total : {Math.ceil(unitPrice * quantity).toLocaleString('fr-FR')} FCFA</span>}
+                                {!soldOut && quantity > 1 && <span className="text-sm text-[color:var(--mu,#5F5E58)]">Total : {formatFcfa(unitPrice * quantity)}</span>}
                             </StaggerItem>
 
                             <StaggerItem className="hidden gap-3 sm:flex">
@@ -360,7 +361,7 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
                     <ShoppingBag className="h-5 w-5" />
                 </button>
                 <button type="button" disabled={soldOut} onClick={() => handleAddToCart(true)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--rb,9999px)] text-sm font-semibold disabled:opacity-50 min-w-0 px-2" style={{ backgroundColor: primaryColor, color: primaryTextColor }}>
-                    <span className="truncate">{soldOut ? 'Épuisé' : `${madeToOrder ? cta : 'Acheter'} • ${Math.ceil(unitPrice * quantity).toLocaleString('fr-FR')} FCFA`}</span>
+                    <span className="truncate">{soldOut ? 'Épuisé' : `${madeToOrder ? cta : 'Acheter'} • ${formatFcfa(unitPrice * quantity)}`}</span>
                 </button>
             </motion.div>
         </StorefrontLayout>
