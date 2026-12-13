@@ -34,7 +34,7 @@ const SELLER_NAV = [
 
 const ADMIN_NAV = [
     ['Supervision', [
-        ['Vue d’ensemble', 'admin.dashboard', LayoutDashboard, ['admin.dashboard']],
+        ['Vue d’ensemble', 'admin.dashboard', LayoutDashboard, ['admin.dashboard', 'admin.countries.*']],
         ['Trafic', 'admin.traffic.index', Activity, ['admin.traffic.*']],
         ['Boutiques', 'admin.stores.index', Store, ['admin.stores.*']],
         ['Templates', 'admin.templates.index', LayoutTemplate, ['admin.templates.*']],
