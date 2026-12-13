@@ -511,3 +511,13 @@
 .sfd-sel,.sfd-sel:hover{outline:2px solid #2563EB;outline-offset:-2px}
 .sfd-tag{position:absolute;z-index:30;top:6px;left:6px;display:none;background:#2563EB;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;pointer-events:none}
 .sfd-edit:hover>.sfd-tag,.sfd-sel>.sfd-tag{display:block}
+/* Nom de la boutique dans l'en-tête : une ligne, coupé proprement ; sur mobile, un nom long laisse la place au logo */
+.sfd .hd-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfd .hd-big{flex:1;min-width:0}
+.sfd .hd-logo{display:none;height:38px;width:auto;max-width:150px;object-fit:contain;border-radius:min(var(--r),10px)}
+@media (max-width:767px){
+.sfd .hd-big{font-size:17px}
+.sfd .hd-home.is-long .hd-logo{display:block}
+.sfd .hd-home.is-long .hd-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+

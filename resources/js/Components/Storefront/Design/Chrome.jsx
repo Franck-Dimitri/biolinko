@@ -49,7 +49,18 @@ export function DesignHeader({ store, design, variant, cartCount = 0, openCart, 
         ...(has('story') ? [['À propos', 'about']] : []),
     ];
     const home = storeUrl(store.slug);
-    const name = <a href={home} className="hd-home">{store.name}{store.trust?.verified && <BadgeCheck className="verified" aria-label="Vendeur vérifié par Biolinko" />}</a>;
+    // Nom long sur mobile : le logo le remplace (en-têtes sans logo à côté du nom), sinon le nom se coupe proprement
+    const brand = (withLogo) => {
+        const swap = withLogo && store.logo_url && String(store.name || '').length > 14;
+        return (
+            <a href={home} className={`hd-home${swap ? ' is-long' : ''}`}>
+                {swap && <img src={store.logo_url} alt="" className="hd-logo" />}
+                <span className="hd-txt">{store.name}</span>
+                {store.trust?.verified && <BadgeCheck className="verified" aria-label="Vendeur vérifié par Biolinko" />}
+            </a>
+        );
+    };
+    const name = brand(false);
 
     const cart = (
         <button type="button" className="ib" onClick={openCart} aria-label={`Panier, ${cartCount} article${cartCount > 1 ? 's' : ''}`}>
@@ -83,7 +94,7 @@ export function DesignHeader({ store, design, variant, cartCount = 0, openCart, 
     if (variant === 'center') {
         bar = (
             <>
-                <div className="wrap row hh">{menuBtn}<div className="hd-name">{name}</div><div className="row g4">{searchBtn}{login}{cart}</div></div>
+                <div className="wrap row hh">{menuBtn}<div className="hd-name">{brand(true)}</div><div className="row g4">{searchBtn}{login}{cart}</div></div>
                 {nav('wrap hd-nav dsk')}
             </>
         );
@@ -98,7 +109,7 @@ export function DesignHeader({ store, design, variant, cartCount = 0, openCart, 
             </div>
         );
     } else if (variant === 'bold') {
-        bar = <div className="wrap row hh"><div className="hd-big">{name}</div><div className="row g4">{searchBtn}{login}{cart}{menuBtn}</div></div>;
+        bar = <div className="wrap row hh"><div className="hd-big">{brand(true)}</div><div className="row g4">{searchBtn}{login}{cart}{menuBtn}</div></div>;
     } else {
         bar = (
             <div className="wrap row hh">
