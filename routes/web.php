@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Admin\AdminCountryController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminManagedSellerController;
 use App\Http\Controllers\Admin\AdminPilotController;
@@ -129,6 +130,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->group(fu
 
     // 7. Portefeuille Admin & Gains Plateforme
     Route::get('/wallet', [AdminWalletController::class, 'index'])->name('admin.wallet.index');
+    Route::get('/pays/{code}', [AdminCountryController::class, 'show'])->where('code', '[A-Za-z]{2}')->name('admin.countries.show');
 
     // 8. Ventes & Transactions
     Route::get('/transactions', [AdminTransactionController::class, 'index'])->name('admin.transactions.index');

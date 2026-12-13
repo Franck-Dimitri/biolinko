@@ -177,8 +177,16 @@ test('le tableau de bord admin sépare les finances de chaque pays dans sa devis
     Wallet::firstOrCreate(['store_id' => $gh->id])->update(['balance_available' => 150]);
 
     $this->actingAs($admin)->get(route('admin.dashboard'))->assertInertia(fn ($page) => $page
-        ->where('byCountry.0.code', 'CM')->where('byCountry.0.currency', 'XAF')->where('byCountry.0.gmv', 300000)->where('byCountry.0.revenue.commissions', 30000)
-        ->where('byCountry.1.code', 'GH')->where('byCountry.1.currency', 'GHS')->where('byCountry.1.gmv', 200)->where('byCountry.1.gmv_xaf', 8000)
-        ->where('byCountry.1.balances.available', 150)->where('byCountry.1.stores', 1)
+        ->where('byCountry.0.code', 'CM')->where('byCountry.0.currency', 'XAF')->where('byCountry.0.balance', 30000)->has('byCountry.0.spark', 30)
+        ->where('byCountry.0.spark.29.total', 300000)
+        ->where('byCountry.1.code', 'GH')->where('byCountry.1.currency', 'GHS')->where('byCountry.1.balance', 20)
         ->where('byCountry.2.stores', 0));
+
+    $this->actingAs($admin)->get(route('admin.countries.show', 'gh'))->assertInertia(fn ($page) => $page->component('Admin/Countries/Show')
+        ->where('country.code', 'GH')->where('country.gmv', 200)->where('country.balances.available', 150)
+        ->has('sales', 1)->where('sales.0.tracking_code', 'BLK-GH2')->has('stores', 1)->where('stores.0.name', 'Accra Shop')
+        ->where('chart.29.total', 200));
+
+    $this->actingAs($admin)->get('/admin/pays/fr')->assertNotFound();
+    $this->actingAs(User::factory()->create(['role' => 'seller']))->get(route('admin.countries.show', 'gh'))->assertRedirect();
 });
