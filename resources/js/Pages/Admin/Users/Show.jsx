@@ -6,6 +6,7 @@ import { AlertTriangle, Ban, Crown, ExternalLink, Eye, EyeOff, Mail, Package, Ph
 import ModerationModal from '@/Components/Admin/ModerationModal';
 import { Badge, Button, Card, CardHeader, Empty, Field, OrderStatus, PageHeader, Stat, Table, Tabs, dateTime, fcfa, fieldClass, shortDate } from '@/Components/Dashboard/UI';
 import { storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
+import Flag from '@/Components/Flag';
 
 const PLANS = [['starter', 'Starter'], ['pro', 'Pro'], ['growth', 'Growth'], ['business', 'Business']];
 const REPORT_STATUS = { open: ['Ouvert', 'warning'], answered: ['Vendeur a répondu', 'info'], resolved: ['Résolu', 'success'], released: ['Clos', 'neutral'] };
@@ -271,7 +272,7 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                                 <div className="mt-4 space-y-3 text-[14px]">
                                     <div className="flex items-center gap-3">
                                         <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F6F5F1]">{store.logo_url ? <img src={store.logo_url} alt="" className="h-full w-full object-cover" /> : <Store className="h-5 w-5 text-[#8B8A83]" />}</span>
-                                        <span className="min-w-0"><span className="block truncate font-medium text-[#141412]">{store.name}</span><span className="block truncate text-[13px] text-[#8B8A83]">{storeAddress(store.slug)}</span></span>
+                                        <span className="min-w-0"><span className="flex items-center gap-1.5 truncate font-medium text-[#141412]"><Flag code={store.country} /><span className="truncate">{store.name}</span></span><span className="block truncate text-[13px] text-[#8B8A83]">{storeAddress(store.slug)}</span></span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Badge tone={store.is_published ? 'success' : 'neutral'}>{store.is_published ? 'En ligne' : 'Brouillon'}</Badge>

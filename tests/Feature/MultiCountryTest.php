@@ -164,3 +164,21 @@ test('les textes de paiement citent les opérateurs du pays de la boutique', fun
         ->and(Countries::operatorsText('GH'))->toBe('MTN MoMo, Telecel Cash et AirtelTigo Money')
         ->and(Countries::operatorsText('SL'))->toBe('Orange Money');
 });
+
+test('le tableau de bord admin sépare les finances de chaque pays dans sa devise', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $gh = User::factory()->create(['role' => 'seller'])->ensureStore('accra-shop', 'Accra Shop', 'GH');
+    $cm = User::factory()->create(['role' => 'seller'])->ensureStore('douala-shop', 'Douala Shop', 'CM');
+    $sale = fn ($store, $ref, $total, $currency) => Order::create(['tracking_code' => $ref, 'store_id' => $store->id, 'customer_name' => 'Client',
+        'customer_phone' => '237699887766', 'city' => 'Ville', 'address_details' => 'Rue', 'price_vendor' => $total, 'saas_margin' => 0, 'api_fee' => 0,
+        'commission_amount' => $total / 10, 'total_client' => $total, 'currency' => $currency, 'status' => 'delivered', 'payment_status' => 'paid', 'paid_at' => now()]);
+    $sale($gh, 'BLK-GH2', 200, 'GHS');
+    $sale($cm, 'BLK-CM2', 300000, 'XAF');
+    Wallet::firstOrCreate(['store_id' => $gh->id])->update(['balance_available' => 150]);
+
+    $this->actingAs($admin)->get(route('admin.dashboard'))->assertInertia(fn ($page) => $page
+        ->where('byCountry.0.code', 'CM')->where('byCountry.0.currency', 'XAF')->where('byCountry.0.gmv', 300000)->where('byCountry.0.revenue.commissions', 30000)
+        ->where('byCountry.1.code', 'GH')->where('byCountry.1.currency', 'GHS')->where('byCountry.1.gmv', 200)->where('byCountry.1.gmv_xaf', 8000)
+        ->where('byCountry.1.balances.available', 150)->where('byCountry.1.stores', 1)
+        ->where('byCountry.2.stores', 0));
+});

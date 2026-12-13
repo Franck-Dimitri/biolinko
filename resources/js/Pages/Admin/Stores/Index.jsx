@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronRight, ExternalLink, Eye, EyeOff, FileEdit, Globe
 import ModerationModal from '@/Components/Admin/ModerationModal';
 import { Badge, Button, Card, Empty, PageHeader, Pagination, SearchInput, Stat, Table, Tabs, fcfa, shortDate } from '@/Components/Dashboard/UI';
 import { storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
+import Flag from '@/Components/Flag';
 
 const planOf = (u) => (u?.plan || 'starter').replace(/^./, (c) => c.toUpperCase());
 
@@ -67,7 +68,7 @@ export default function Index({ stores, metrics = {}, filters = {} }) {
                                         <span className="flex items-center gap-3">
                                             <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F6F5F1]">{s.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store className="h-4 w-4 text-[#8B8A83]" />}</span>
                                             <span className="min-w-0">
-                                                <span className="block max-w-[200px] truncate text-[#141412]">{s.name || 'Sans nom'}</span>
+                                                <span className="flex max-w-[220px] items-center gap-1.5 text-[#141412]"><Flag code={s.country} /><span className="truncate">{s.name || 'Sans nom'}</span></span>
                                                 <span className="block text-[13px] text-[#8B8A83]">/{s.slug} · {shortDate(s.created_at)}</span>
                                             </span>
                                         </span>

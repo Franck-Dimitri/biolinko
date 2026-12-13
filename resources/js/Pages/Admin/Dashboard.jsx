@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, Banknote, Crown, Package, ShieldAlert, ShoppingBag, Store, TrendingUp, Users, Wallet } from 'lucide-react';
 import { Badge, Card, CardHeader, Empty, PageHeader, Stat, dateTime, fcfa, reveal, shortDate } from '@/Components/Dashboard/UI';
 import { EASE_OUT } from '@/Components/UI/Motion';
+import Flag from '@/Components/Flag';
+import { money } from '@/money';
 
 const PLAN_LABELS = [['starter', 'Starter'], ['pro', 'Pro'], ['growth', 'Growth'], ['business', 'Business']];
 const REVENUE_LINES = [
@@ -12,6 +14,109 @@ const REVENUE_LINES = [
     ['withdrawal_fees', 'Frais de retrait'],
     ['subscriptions', 'Abonnements'],
 ];
+const FCFA = ['XAF', 'XOF'];
+const OPERATORS = { MTN: 'MTN MoMo', ORANGE: 'Orange Money', MOOV: 'Moov Money', AIRTEL: 'Airtel Money', FREE: 'Free Money', MPESA: 'M-Pesa', VODACOM: 'M-Pesa', TELECEL: 'Telecel Cash', AIRTELTIGO: 'AirtelTigo Money' };
+const CURRENCY_NAMES = { XAF: 'Franc CFA (CEMAC)', XOF: 'Franc CFA (UEMOA)', CDF: 'Franc congolais', RWF: 'Franc rwandais', SLE: 'Leone', UGX: 'Shilling ougandais', ZMW: 'Kwacha', GHS: 'Cedi' };
+const PALETTE = ['#FFCC00', '#141412', '#16A34A', '#2563EB', '#B45309', '#BE185D', '#7C3AED', '#0891B2', '#DC2626', '#65A30D', '#8B8A83'];
+
+function Line({ label, value, strong, muted }) {
+    return (
+        <div className={`flex items-baseline justify-between gap-3 ${muted ? 'text-[#8B8A83]' : 'text-[#5F5E58]'}`}>
+            <dt className="min-w-0 truncate">{label}</dt>
+            <dd className={`shrink-0 tabular-nums ${strong ? 'font-medium text-[#141412]' : 'text-[#141412]'}`}>{value}</dd>
+        </div>
+    );
+}
+
+/** Un pays : tout dans sa devise, jamais additionné avec les autres pays. */
+function CountryCard({ c, i }) {
+    const m = (n) => money(n, c.currency);
+    const pending = c.withdrawals_pending || {};
+    return (
+        <motion.article {...reveal(0.02 * i)} className="flex flex-col rounded-2xl border border-black/[0.08] bg-white">
+            <header className="flex items-center gap-3 border-b border-black/[0.06] p-4">
+                <Flag code={c.code} className="h-9 w-9" />
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-medium text-[#141412]">{c.name}</p>
+                    <p className="text-[12px] text-[#8B8A83]">{c.stores} boutique{c.stores > 1 ? 's' : ''} · {c.stores_published} en ligne</p>
+                </div>
+                <span title={CURRENCY_NAMES[c.currency] || c.currency} className="shrink-0 rounded-full bg-[#F6F5F1] px-2.5 py-1 text-[12px] font-medium tabular-nums text-[#141412]">{c.currency}</span>
+            </header>
+
+            <div className="space-y-4 p-4 text-[14px]">
+                <div>
+                    <p className="text-[12px] text-[#8B8A83]">Ventes payées depuis le lancement</p>
+                    <p className="mt-0.5 text-[26px] font-medium leading-tight tracking-[-0.02em] tabular-nums text-[#141412]">{m(c.gmv)}</p>
+                    <p className="text-[12px] text-[#8B8A83]">
+                        {c.orders} commande{c.orders > 1 ? 's' : ''} · 30 jours : {m(c.gmv_30)}
+                        {!FCFA.includes(c.currency) && c.gmv > 0 && <> · ≈ {money(c.gmv_xaf, 'XAF')}</>}
+                    </p>
+                </div>
+
+                <dl className="space-y-1.5 rounded-xl bg-[#FBFAF6] p-3">
+                    <Line label="Revenus Biolinko" value={m(c.revenue_total)} strong />
+                    {REVENUE_LINES.map(([k, label]) => <Line key={k} label={label} value={m(c.revenue?.[k])} muted />)}
+                </dl>
+
+                <dl className="space-y-1.5">
+                    <p className="text-[12px] font-medium uppercase tracking-wide text-[#8B8A83]">Argent des vendeurs</p>
+                    <Line label="Disponible au retrait" value={m(c.balances?.available)} />
+                    <Line label="En attente de livraison" value={m(c.balances?.pending)} />
+                    <Line label="Bloqué (signalements)" value={m(c.balances?.held)} />
+                    <Line label="Déjà versé aux vendeurs" value={m(c.paid_out)} />
+                </dl>
+            </div>
+
+            <Link href={route('admin.withdrawals.index', { status: 'pending' })}
+                className={`mt-auto flex items-center justify-between gap-3 rounded-b-2xl border-t px-4 py-3 text-[13px] ${pending.count ? 'border-[#FFCC00]/60 bg-[#FFFBEA] text-[#141412]' : 'border-black/[0.06] text-[#8B8A83]'}`}>
+                <span>{pending.count ? `${pending.count} retrait${pending.count > 1 ? 's' : ''} à traiter` : 'Aucun retrait en attente'}</span>
+                {pending.count > 0 && <span className="font-medium tabular-nums">{m(pending.amount)}</span>}
+            </Link>
+        </motion.article>
+    );
+}
+
+function CountryFinances({ rows = [] }) {
+    const active = rows.filter((c) => c.stores > 0 || c.orders > 0);
+    const empty = rows.filter((c) => !(c.stores > 0 || c.orders > 0));
+    const totalXaf = active.reduce((a, c) => a + (c.gmv_xaf || 0), 0);
+    return (
+        <Card delay={0.07}>
+            <CardHeader title="Finances par pays" sub="Chaque pays est compté dans sa propre devise, sans mélange. L’équivalent en FCFA (≈) sert seulement à comparer." />
+            {totalXaf > 0 && (
+                <div className="mt-5">
+                    <p className="text-[12px] text-[#8B8A83]">Part des ventes (équivalent FCFA)</p>
+                    <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#F2F1EC]">
+                        {active.filter((c) => c.gmv_xaf > 0).map((c, i) => (
+                            <motion.span key={c.code} title={`${c.name} : ${Math.round((c.gmv_xaf / totalXaf) * 100)} %`} initial={{ width: 0 }} animate={{ width: `${(c.gmv_xaf / totalXaf) * 100}%` }}
+                                transition={{ duration: 0.6, ease: EASE_OUT }} style={{ backgroundColor: PALETTE[i % PALETTE.length] }} className="h-full" />
+                        ))}
+                    </div>
+                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#5F5E58]">
+                        {active.filter((c) => c.gmv_xaf > 0).map((c, i) => (
+                            <li key={c.code} className="flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: PALETTE[i % PALETTE.length] }} />
+                                <Flag code={c.code} className="h-3.5 w-3.5" /> {c.name} {Math.round((c.gmv_xaf / totalXaf) * 100)} %
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+            {active.length ? (
+                <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                    {active.map((c, i) => <CountryCard key={c.code} c={c} i={i} />)}
+                </div>
+            ) : <div className="mt-5"><Empty Icon={Store} title="Aucune boutique" text="Les pays apparaîtront ici avec leurs premières boutiques." /></div>}
+            {empty.length > 0 && (
+                <p className="mt-5 flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-4 text-[13px] text-[#8B8A83]">
+                    Pas encore de boutique :
+                    {empty.map((c) => <span key={c.code} className="flex items-center gap-1"><Flag code={c.code} className="h-4 w-4" /> {c.name}</span>)}
+                </p>
+            )}
+        </Card>
+    );
+}
+
 const sum = (r) => REVENUE_LINES.reduce((a, [k]) => a + Number(r?.[k] || 0), 0);
 
 // Tâche qui attend l'admin : nombre, libellé et lien vers l'écran concerné
@@ -31,7 +136,7 @@ function Todo({ count, label, hint, href, Icon, tone = 'warning' }) {
     );
 }
 
-export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, chart = [], planCounts = {}, todo = {}, recentStores = [], pendingWithdrawals = [] }) {
+export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, chart = [], planCounts = {}, todo = {}, recentStores = [], pendingWithdrawals = [], byCountry = [] }) {
     const max = Math.max(...chart.map((d) => d.total), 1);
     const sellers = PLAN_LABELS.reduce((a, [k]) => a + (planCounts[k] || 0), 0) || 1;
 
@@ -39,7 +144,7 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
         <AuthenticatedLayout>
             <Head title="Vue d’ensemble, Administration Biolinko" />
             <div className="space-y-6 pb-12">
-                <PageHeader title="Vue d’ensemble" sub="L’activité de la plateforme, ce qu’elle rapporte et ce qui attend une action. Montants de tous les pays convertis en FCFA." />
+                <PageHeader title="Vue d’ensemble" sub="L’activité de la plateforme, ce qu’elle rapporte et ce qui attend une action. Les totaux du haut sont en équivalent FCFA ; le détail de chaque pays, dans sa devise, est plus bas." />
 
                 {/* À traiter */}
                 <motion.div {...reveal()} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -77,6 +182,8 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
                     </Card>
                 </div>
 
+                <CountryFinances rows={byCountry} />
+
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Vendeurs" value={metrics.sellers ?? 0} hint={`+${metrics.new_sellers ?? 0} ces 30 jours`} Icon={Users} delay={0.08} />
                     <Stat label="Boutiques en ligne" value={`${metrics.stores_published ?? 0} / ${metrics.stores ?? 0}`} Icon={Store} delay={0.09} />
@@ -111,7 +218,7 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
                                             {s.logo_url ? <img src={s.logo_url} alt="" className="h-full w-full object-cover" /> : <Store className="h-4 w-4 text-[#8B8A83]" />}
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-[14px] text-[#141412]">{s.name || 'Sans nom'}</span>
+                                            <span className="flex items-center gap-1.5 truncate text-[14px] text-[#141412]"><Flag code={s.country} /> <span className="truncate">{s.name || 'Sans nom'}</span></span>
                                             <span className="block truncate text-[12px] text-[#8B8A83]">{s.user?.email} · {shortDate(s.created_at)}</span>
                                         </span>
                                         <Badge tone={s.is_published ? 'success' : 'neutral'}>{s.is_published ? 'En ligne' : 'Brouillon'}</Badge>
@@ -129,8 +236,8 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
                                 {pendingWithdrawals.map((w) => (
                                     <li key={w.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[14px]">
                                         <span className="min-w-0">
-                                            <span className="block truncate text-[#141412]">{w.wallet?.store?.name || 'Boutique'}</span>
-                                            <span className="block text-[12px] text-[#8B8A83]">{w.operator === 'ORANGE' ? 'Orange Money' : 'MTN MoMo'} · {dateTime(w.created_at)}</span>
+                                            <span className="flex items-center gap-1.5 truncate text-[#141412]"><Flag code={w.wallet?.store?.country} /> <span className="truncate">{w.wallet?.store?.name || 'Boutique'}</span></span>
+                                            <span className="block text-[12px] text-[#8B8A83]">{OPERATORS[w.operator] || w.operator} · {dateTime(w.created_at)}</span>
                                         </span>
                                         <span className="shrink-0 tabular-nums text-[#141412]">{fcfa(w.amount, w.currency)}</span>
                                     </li>

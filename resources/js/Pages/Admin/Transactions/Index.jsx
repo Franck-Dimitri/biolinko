@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Clock, ExternalLink, ReceiptText, RotateCcw, TrendingUp, X, XCircle } from 'lucide-react';
 import RefundBox, { refundableOf } from '@/Components/Dashboard/RefundBox';
 import { Badge, Card, Empty, OrderStatus, PageHeader, Pagination, SearchInput, Stat, Table, Tabs, dateTime, fcfa } from '@/Components/Dashboard/UI';
+import Flag from '@/Components/Flag';
 
 const PROVIDER = { mercypay: 'Mercy Pay', pawapay: 'pawaPay', hrskills: 'HR-Skills' };
 const OPERATOR = { MTN: 'MTN MoMo', ORANGE: 'Orange Money' };
@@ -63,7 +64,7 @@ export default function Index({ orders, metrics = {}, filters = {} }) {
                                         <span className="block font-mono text-[13px] text-[#141412]">{o.tracking_code}</span>
                                         <span className="text-[12px] text-[#8B8A83]">{dateTime(o.created_at)}</span>
                                     </td>
-                                    <td className="px-4 py-3.5"><span className="block max-w-[160px] truncate">{o.store?.name || '—'}</span></td>
+                                    <td className="px-4 py-3.5"><span className="flex max-w-[180px] items-center gap-1.5">{o.store && <Flag code={o.store.country} />}<span className="truncate">{o.store?.name || '—'}</span></span></td>
                                     <td className="px-4 py-3.5">
                                         <span className="block max-w-[160px] truncate text-[#141412]">{o.customer_name}</span>
                                         <span className="text-[12px] text-[#8B8A83]">{o.customer_phone}</span>

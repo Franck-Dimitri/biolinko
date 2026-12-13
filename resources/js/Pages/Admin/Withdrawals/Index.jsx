@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, Banknote, Check, CheckCircle2, Clock, Hand, Send, Wallet, X } from 'lucide-react';
 import { OperatorLogo } from '@/Components/Landing/Illustrations';
 import { Badge, Button, Card, Empty, PageHeader, Pagination, SearchInput, Stat, Tabs, dateTime, fcfa } from '@/Components/Dashboard/UI';
+import Flag from '@/Components/Flag';
 
 const STATUS = { pending: ['À traiter', 'warning'], processing: ['Virement en cours', 'info'], completed: ['Payé', 'success'], rejected: ['Rejeté, remboursé', 'danger'] };
 
@@ -39,7 +40,7 @@ function Row({ w }) {
                 <div className="min-w-0 flex-1">
                     <p className="text-[15px] text-[#141412]"><span className="font-medium tabular-nums">{fcfa(w.net_amount ?? w.amount, w.currency)}</span> à envoyer au <span className="tabular-nums">{w.phone_number}</span></p>
                     <p className="text-[13px] text-[#8B8A83]">
-                        {store ? <Link href={route('admin.users.show', store.user?.id || 0)} className="hover:underline">{store.name}</Link> : 'Boutique'}
+                        {store ? <span className="inline-flex items-center gap-1.5"><Flag code={store.country} /><Link href={route('admin.users.show', store.user?.id || 0)} className="hover:underline">{store.name}</Link></span> : 'Boutique'}
                         {' · '}demandé {dateTime(w.created_at)}
                         {Number(w.fee) > 0 && <> · retrait {fcfa(w.amount, w.currency)}, frais {fcfa(w.fee, w.currency)}</>}
                     </p>

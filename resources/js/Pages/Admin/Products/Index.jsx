@@ -6,6 +6,7 @@ import { Eye, EyeOff, Package, PackageX, Percent, Trash2 } from 'lucide-react';
 import ModerationModal from '@/Components/Admin/ModerationModal';
 import { Badge, Card, Empty, PageHeader, Pagination, SearchInput, Stat, Table, Tabs, fcfa } from '@/Components/Dashboard/UI';
 import { storeUrl } from '@/Components/Storefront/storeUrl';
+import Flag from '@/Components/Flag';
 
 export default function ProductsIndex({ products, metrics = {}, filters = {} }) {
     const [search, setSearch] = useState(filters.search || '');
@@ -65,7 +66,7 @@ export default function ProductsIndex({ products, metrics = {}, filters = {} }) 
                                         </span>
                                     </td>
                                     <td className="px-4 py-3">
-                                        {p.store?.user ? <Link href={route('admin.users.show', p.store.user.id)} className="block max-w-[160px] truncate text-[#141412] hover:underline">{p.store.name}</Link> : (p.store?.name || '—')}
+                                        {p.store?.user ? <span className="flex max-w-[180px] items-center gap-1.5"><Flag code={p.store.country} /><Link href={route('admin.users.show', p.store.user.id)} className="truncate text-[#141412] hover:underline">{p.store.name}</Link></span> : (p.store?.name || '—')}
                                     </td>
                                     <td className="px-4 py-3 text-right tabular-nums">
                                         {p.is_promo && p.promo_price
