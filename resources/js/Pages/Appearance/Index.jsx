@@ -34,7 +34,7 @@ const SECTION_CATALOG = {
 const ALIASES = { promo: 'promotions', 'best-sellers': null, bestsellers: null, categories: null, brand: null };
 const DEFAULT_BENEFITS = [
     { title: 'Livraison à domicile', subtitle: 'Le vendeur vous contacte pour organiser la livraison' },
-    { title: 'Paiement Mobile Money', subtitle: 'MTN MoMo et Orange Money, validé sur votre téléphone' },
+    { title: 'Paiement Mobile Money', subtitle: 'Validé sur votre téléphone, sans application' },
     { title: 'Reçu automatique', subtitle: 'Votre facture envoyée par WhatsApp et e-mail' },
     { title: 'Suivi de commande', subtitle: 'Un lien pour suivre votre commande à tout moment' },
 ];

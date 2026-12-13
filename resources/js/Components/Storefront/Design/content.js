@@ -1,4 +1,5 @@
 import { CalendarCheck, PackageSearch, Palette, ShieldCheck, ShoppingBag, Smartphone, Sparkles, Truck } from 'lucide-react';
+import { operatorsText } from '@/phone';
 import { leadTimeLabel } from '@/Components/Storefront/useCart';
 
 /*
@@ -72,7 +73,7 @@ export function deliveryText(store) {
 
 export function trustItems(store) {
     return [
-        { icon: Smartphone, title: 'Mobile Money', text: 'MTN MoMo et Orange Money' },
+        { icon: Smartphone, title: 'Mobile Money', text: operatorsText(store?.country) },
         { icon: Truck, title: 'Livraison', text: deliveryText(store) },
         { icon: PackageSearch, title: 'Suivi', text: 'Un lien pour suivre la commande' },
         { icon: ShieldCheck, title: 'Paiement protégé', text: 'Le vendeur est payé après la livraison' },

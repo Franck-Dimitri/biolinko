@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { operatorsText } from '@/phone';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ function SeoCard({ store, seo }) {
     const { data, setData, post, processing, errors } = useForm({ seo_title: seo.seo_title || '', seo_description: seo.seo_description || '' });
     const place = store.city_location ? ` à ${store.city_location}` : '';
     const autoTitle = `${store.name}${store.category ? ` : ${store.category}${place}` : place}`;
-    const autoDesc = (store.description || `${store.name} : boutique en ligne${place}. Paiement sécurisé MTN MoMo et Orange Money, livraison.`).slice(0, 160);
+    const autoDesc = (store.description || `${store.name} : boutique en ligne${place}. Paiement sécurisé ${operatorsText(store.country)}, livraison.`).slice(0, 160);
     const checks = [
         [seo.published, 'Boutique publiée', 'Une boutique en brouillon n’apparaît pas sur Google.'],
         [seo.missing_photo === 0, 'Chaque produit a une photo', `${seo.missing_photo} produit(s) sans photo : Google Images et l’aperçu WhatsApp en ont besoin.`],

@@ -16,6 +16,15 @@ export function countryInfo(countries, code) {
     return (countries?.length ? countries : known).find((c) => c.code === key) || CAMEROUN;
 }
 
+const OP_LABELS = { MTN: 'MTN MoMo', ORANGE: 'Orange Money', MOOV: 'Moov Money', AIRTEL: 'Airtel Money', FREE: 'Free Money', MPESA: 'M-Pesa', VODACOM: 'M-Pesa', TELECEL: 'Telecel Cash', AIRTELTIGO: 'AirtelTigo Money' };
+
+/** « MTN MoMo et Orange Money » : les opérateurs Mobile Money du pays de la boutique. */
+export function operatorsText(code = defaultCode) {
+    const labels = [...new Set((countryInfo(null, code).operators || []).map((op) => OP_LABELS[op] || op))];
+    if (labels.length < 2) return labels[0] || 'Mobile Money';
+    return `${labels.slice(0, -1).join(', ')} et ${labels[labels.length - 1]}`;
+}
+
 /** Numéro pour un lien wa.me : déjà international, ou complété avec l'indicatif du pays de la boutique. */
 export function waNumber(raw, code = defaultCode) {
     const d = String(raw || '').replace(/\D/g, '');

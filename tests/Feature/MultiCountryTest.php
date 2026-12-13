@@ -158,3 +158,9 @@ test('les horaires d’ouverture suivent le fuseau du pays de la boutique', func
     expect(OpeningHours::status($schedule, $now, Countries::timezone('CM'))['open'])->toBeFalse()
         ->and(OpeningHours::status($schedule, $now, Countries::timezone('GH'))['open'])->toBeTrue();
 });
+
+test('les textes de paiement citent les opérateurs du pays de la boutique', function () {
+    expect(Countries::operatorsText('CM'))->toBe('MTN MoMo et Orange Money')
+        ->and(Countries::operatorsText('GH'))->toBe('MTN MoMo, Telecel Cash et AirtelTigo Money')
+        ->and(Countries::operatorsText('SL'))->toBe('Orange Money');
+});

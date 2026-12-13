@@ -189,6 +189,17 @@ class Countries
         return (int) round($amount * 10 ** (int) (config('payments.countries.'.strtoupper($code).'.decimals') ?? 0));
     }
 
+    /** « MTN MoMo et Orange Money » : les opérateurs du pays, pour les textes des boutiques. */
+    public static function operatorsText(?string $code): string
+    {
+        $labels = array_values(array_unique(array_map(static::operatorLabel(...), array_keys(static::get($code ?: 'CM')['operators'] ?? []))));
+        if (count($labels) < 2) {
+            return $labels[0] ?? 'Mobile Money';
+        }
+
+        return implode(', ', array_slice($labels, 0, -1)).' et '.end($labels);
+    }
+
     public static function operatorLabel(string $operator): string
     {
         return [

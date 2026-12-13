@@ -74,7 +74,7 @@ class BusinessTypes
         $stock = ['fulfillment' => 'stock', 'cta' => 'Ajouter au panier', 'lead_time_hours' => null, 'date_label' => null, 'fields' => []];
         $order = ['fulfillment' => 'made_to_order', 'cta' => 'Commander', 'date_label' => 'Date de livraison ou de retrait souhaitée'];
 
-        $pay = ['Paiement Mobile Money', 'MTN MoMo et Orange Money, validé sur votre téléphone'];
+        $pay = ['Paiement Mobile Money', 'Validé sur votre téléphone, sans application'];
         $track = ['Suivi de commande', 'Un lien pour suivre votre commande à tout moment'];
         $styles = [
             'mode' => static::style('#141412', 'Inter', 'square', self::SECTIONS_STOCK),

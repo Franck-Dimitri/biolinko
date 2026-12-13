@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { operatorsText } from '@/phone';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, BadgeCheck, Clock, FileText, MapPin, Package, Search, ShieldCheck, Star, Tag, Truck } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
@@ -371,7 +372,7 @@ export function AboutSection({ store }) {
                     <ul className="space-y-4 text-[15px] text-[#141412]">
                         {store.city_location && <li className="flex gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#8B8A83]" /> {store.city_location}</li>}
                         {store.opening_hours && <li className="flex gap-3"><Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#8B8A83]" /> {store.opening_hours}</li>}
-                        <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" /> Paiement sécurisé MTN MoMo et Orange Money</li>
+                        <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" /> Paiement sécurisé {operatorsText(store.country)}</li>
                     </ul>
                     {socials.length > 0 && (
                         <div className="space-y-4">

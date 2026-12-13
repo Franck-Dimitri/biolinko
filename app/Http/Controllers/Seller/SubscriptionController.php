@@ -42,7 +42,7 @@ class SubscriptionController extends Controller
                     "Jusqu’à {$L['starter']['products']} produits, {$L['starter']['stock']} articles en stock",
                     "{$L['starter']['images']} photos par produit, {$L['starter']['smartlinks']} liens de paiement actifs",
                     'Boutique en ligne et lien unique',
-                    'Paiement MTN MoMo et Orange Money',
+                    'Paiement '.Countries::operatorsText($request->user()->store?->country),
                     'Factures automatiques',
                     'Notifications de commande par e-mail',
                     '1 campagne WhatsApp en 1 clic par mois',

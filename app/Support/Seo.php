@@ -53,7 +53,7 @@ class Seo
 
     public static function landing(): array
     {
-        $description = 'Créez votre boutique en ligne en 5 minutes et encaissez en MTN MoMo et Orange Money. Liens de paiement, livraison, codes promo, factures : tout pour vendre sur WhatsApp, Instagram et TikTok.';
+        $description = 'Créez votre boutique en ligne en 5 minutes et encaissez en Mobile Money. Liens de paiement, livraison, codes promo, factures : tout pour vendre sur WhatsApp, Instagram et TikTok.';
 
         return [
             'title' => 'Biolinko : votre boutique en ligne payée en Mobile Money',
@@ -165,7 +165,7 @@ class Seo
         $title = $store->seo_title ?: $store->name.($store->category ? " : {$store->category}{$place}" : $place);
         $description = $store->seo_description
             ?: static::text($store->description ?: $store->about_text
-                ?: "{$store->name} : boutique en ligne{$place}. {$products->count()} article".($products->count() > 1 ? 's' : '').', paiement sécurisé MTN MoMo et Orange Money, livraison.');
+                ?: "{$store->name} : boutique en ligne{$place}. {$products->count()} article".($products->count() > 1 ? 's' : '').', paiement sécurisé '.Countries::operatorsText($store->country).', livraison.');
 
         // Boutique avec une adresse ou des horaires : aussi un commerce local (Google Maps, recherches « près de moi »)
         $local = $store->location_address || $store->opening_schedule;
