@@ -354,6 +354,9 @@ export default function Editor({ store, info = {}, activities = {}, reviews = []
     const infoSave = useRef(null);
     const [infoDirty, setInfoDirty] = useState(false);
     const pending = infoDirty || dirty || !published;
+    // Design publié ne veut pas dire boutique visible : tant qu'elle n'est pas mise en ligne, les clients voient « Boutique en préparation »
+    const offline = !pending && !store.is_published;
+    const goOnline = () => router.post(route('store.togglePublish'), {}, { preserveScroll: true });
     const publishAll = async () => {
         if (infoDirty) {
             const ok = await infoSave.current?.();
@@ -385,7 +388,8 @@ export default function Editor({ store, info = {}, activities = {}, reviews = []
     const status = save === 'saving' ? 'Enregistrement du brouillon…' : save === 'error' ? saveError
         : !published ? (draft.template === 'classique' ? 'Suivez les étapes : activité, template, puis personnalisez.' : 'Votre template est prêt : publiez-le pour le mettre en ligne.')
             : infoDirty ? 'Informations modifiées, pas encore enregistrées'
-                : dirty ? 'Modifications enregistrées, pas encore publiées' : 'Votre boutique en ligne est à jour';
+                : dirty ? 'Modifications enregistrées, pas encore publiées'
+                    : offline ? 'Design prêt, mais la boutique n’est pas encore en ligne : vos clients voient « Boutique en préparation ».' : 'Votre boutique en ligne est à jour';
 
     return (
         <AuthenticatedLayout>
@@ -407,10 +411,15 @@ export default function Editor({ store, info = {}, activities = {}, reviews = []
                     {/* Publication : rien ne change pour les clients avant « Publier » */}
                     {/* Barre de publication et étapes : toujours visibles en défilant */}
                     <div className="sticky top-16 z-20 -mx-1 mb-2 bg-[#FAFAF8] px-1 pt-2">
-                    <div className={`mb-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 ${pending ? 'border-[#FFCC00]/70 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`}>
-                        <p className={`flex items-center gap-2 text-[14px] ${save === 'error' ? 'text-[#B91C1C]' : pending ? 'text-[#141412]' : 'text-[#15803D]'}`} aria-live="polite">
-                            {!pending && save !== 'error' && <Check className="h-4 w-4 shrink-0" />}{status}
+                    <div className={`mb-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 ${pending || offline ? 'border-[#FFCC00]/70 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`}>
+                        <p className={`flex items-center gap-2 text-[14px] ${save === 'error' ? 'text-[#B91C1C]' : pending || offline ? 'text-[#141412]' : 'text-[#15803D]'}`} aria-live="polite">
+                            {!pending && !offline && save !== 'error' && <Check className="h-4 w-4 shrink-0" />}{status}
                         </p>
+                        {offline && (
+                            <button type="button" onClick={goOnline} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#FFCC00] px-4 text-[14px] font-medium hover:bg-[#E6B800]">
+                                <Check className="h-4 w-4" /> Mettre en ligne
+                            </button>
+                        )}
                         {/* Le bouton n'apparaît que s'il y a quelque chose à publier */}
                         {pending && (
                             <div className="flex items-center gap-2">

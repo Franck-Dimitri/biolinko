@@ -181,3 +181,11 @@ test('on ne publie pas une boutique vide : un vrai produit actif est exigé', fu
     $this->actingAs($seller)->post(route('store.togglePublish'))->assertSessionHas('message');
     expect($store->fresh()->is_published)->toBeTrue();
 });
+
+test('l’éditeur sait si la boutique est vraiment en ligne', function () {
+    $this->store->forceFill(['is_published' => false])->save();
+    $this->actingAs($this->seller)->get(route('appearance.index'))->assertInertia(fn (Assert $page) => $page->where('store.is_published', false));
+
+    $this->store->forceFill(['is_published' => true])->save();
+    $this->actingAs($this->seller)->get(route('appearance.index'))->assertInertia(fn (Assert $page) => $page->where('store.is_published', true));
+});

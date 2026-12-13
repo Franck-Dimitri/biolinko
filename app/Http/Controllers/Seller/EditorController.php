@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,7 +33,7 @@ class EditorController extends Controller
         $type = $store->business_type ?: 'autre';
 
         return Inertia::render('Seller/Editor', [
-            'store' => $store->only(['id', 'name', 'slug', 'business_type', 'public_url', 'theme_color']),
+            'store' => $store->only(['id', 'name', 'slug', 'business_type', 'public_url', 'theme_color', 'is_published']),
             // Onglets « Infos » et « Avis » : tout se règle sur la même page
             'info' => $store->only(['name', 'slug', 'business_type', 'description', 'about_text', 'logo_url', 'banner_url', 'phone_whatsapp', 'city_location',
                 'location_address', 'opening_hours', 'opening_schedule', 'min_order_amount', 'instagram_link', 'tiktok_link', 'facebook_link', 'support_email', 'theme_color']),
@@ -106,7 +107,7 @@ class EditorController extends Controller
     /** Étape 1 : l'activité décide des 3 templates proposés et des motifs. */
     public function activity(Request $request): RedirectResponse
     {
-        $validated = $request->validate(['business_type' => ['required', \Illuminate\Validation\Rule::in(BusinessTypes::keys())]]);
+        $validated = $request->validate(['business_type' => ['required', Rule::in(BusinessTypes::keys())]]);
         $request->user()->ensureStore()->forceFill([
             'business_type' => $validated['business_type'],
             'category' => BusinessTypes::get($validated['business_type'])['label'],
