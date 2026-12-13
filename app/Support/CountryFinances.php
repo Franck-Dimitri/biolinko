@@ -45,10 +45,11 @@ class CountryFinances
                 ->get(['id', 'store_id', 'tracking_code', 'customer_name', 'total_client', 'saas_margin', 'commission_amount', 'currency', 'paid_at', 'status']),
             'withdrawals' => Withdrawal::with('wallet.store:id,name,user_id')->whereHas('wallet.store', $inCountry)->latest()->take(10)
                 ->get(['id', 'wallet_id', 'amount', 'fee', 'currency', 'operator', 'status', 'created_at', 'processed_at']),
-            'stores' => Store::query()->tap($inCountry)->with('user:id,name')
+            // select() avant withSum : sinon withSum ajoute stores.* et toutes les colonnes partent
+            'stores' => Store::query()->select(['id', 'user_id', 'name', 'slug', 'city_location', 'is_published', 'logo_url'])->tap($inCountry)->with('user:id,name')
                 ->withSum(['orders as sales' => fn ($q) => $q->where('payment_status', 'paid')], 'total_client')
                 ->withCount(['orders as orders_paid' => fn ($q) => $q->where('payment_status', 'paid')])
-                ->orderByDesc('sales')->take(12)->get(['id', 'user_id', 'name', 'slug', 'city_location', 'is_published', 'logo_url']),
+                ->orderByDesc('sales')->take(12)->get(),
         ];
     }
 

@@ -184,7 +184,7 @@ test('le tableau de bord admin sépare les finances de chaque pays dans sa devis
 
     $this->actingAs($admin)->get(route('admin.countries.show', 'gh'))->assertInertia(fn ($page) => $page->component('Admin/Countries/Show')
         ->where('country.code', 'GH')->where('country.gmv', 200)->where('country.balances.available', 150)
-        ->has('sales', 1)->where('sales.0.tracking_code', 'BLK-GH2')->has('stores', 1)->where('stores.0.name', 'Accra Shop')
+        ->has('sales', 1)->where('sales.0.tracking_code', 'BLK-GH2')->has('stores', 1)->where('stores.0.name', 'Accra Shop')->missing('stores.0.hero_title')
         ->where('chart.29.total', 200));
 
     $this->actingAs($admin)->get('/admin/pays/fr')->assertNotFound();
