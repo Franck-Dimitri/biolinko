@@ -81,7 +81,7 @@ class Seo
         $org = [
             '@context' => 'https://schema.org', '@type' => 'Organization', '@id' => static::url('/').'#organisation',
             'name' => 'Biolinko', 'url' => static::url('/'), 'logo' => static::url('/images/brand/logo-noir-hd.png'),
-            'description' => $description, 'email' => static::CONTACT_EMAIL, 'areaServed' => ['@type' => 'Country', 'name' => 'Cameroun'],
+            'description' => $description, 'email' => static::CONTACT_EMAIL, 'areaServed' => collect(Countries::enabled())->map(fn ($c) => ['@type' => 'Country', 'name' => $c['name']])->values()->all(),
             'contactPoint' => ['@type' => 'ContactPoint', 'contactType' => 'customer support', 'email' => static::CONTACT_EMAIL, 'availableLanguage' => 'French'],
         ];
         $site = [
@@ -92,7 +92,7 @@ class Seo
         $app = [
             '@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => 'Biolinko',
             'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'url' => static::url('/'),
-            'description' => 'Boutique en ligne, catalogue, commandes, livraison, factures et paiements MTN MoMo et Orange Money pour les vendeurs du Cameroun.',
+            'description' => 'Boutique en ligne, catalogue, commandes, livraison, factures et paiements Mobile Money (MTN, Orange, Airtel, Moov, M-Pesa…) pour les vendeurs de 11 pays d’Afrique.',
             'publisher' => ['@id' => static::url('/').'#organisation'],
             'offers' => collect(User::PLAN_PRICES)->map(fn ($price, $plan) => [
                 '@type' => 'Offer', 'name' => ucfirst($plan), 'price' => (string) $price, 'priceCurrency' => 'XAF',

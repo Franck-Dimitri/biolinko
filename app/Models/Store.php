@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Payments\Countries;
 use App\Support\BusinessTypes;
 use App\Support\IndexNow;
 use App\Support\OpeningHours;
@@ -198,7 +199,7 @@ class Store extends Model
         // Vitrine publiée (moteur de vitrine) ; null = template « Classique » calculé côté client depuis les réglages
         $this->setAttribute('storefront_design', StoreDesign::forStore($this));
         // Ouvert ou fermé maintenant, d'après les horaires par jour
-        $this->setAttribute('opening_status', OpeningHours::status($this->opening_schedule));
+        $this->setAttribute('opening_status', OpeningHours::status($this->opening_schedule, null, Countries::timezone($this->country)));
         $this->unsetRelation('user');
         $this->makeHidden(['user', 'design', 'design_draft', 'design_engine']);
         if (! $pixels) {

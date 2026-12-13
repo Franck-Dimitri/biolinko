@@ -4,11 +4,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, X } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { Rails, WRAP } from '@/Components/Landing/Frame';
+import { money } from '@/money';
 
 // Les nombres viennent de User::PLAN_LIMITS et config/payments.php (props partagées) pour rester exacts
 const pct = (n) => `${String(n ?? '').replace('.', ',')} %`;
 const planFeatures = (L) => ({
-    starter: [`Jusqu'à ${L.starter?.products} produits`, `${L.starter?.smartlinks} liens de paiement`, 'Paiements MTN MoMo et Orange Money', 'Factures automatiques', 'Suivi de commande pour vos clients'],
+    starter: [`Jusqu'à ${L.starter?.products} produits`, `${L.starter?.smartlinks} liens de paiement`, 'Paiements Mobile Money de votre pays', 'Factures automatiques', 'Suivi de commande pour vos clients'],
     pro: [`Jusqu'à ${L.pro?.products} produits`, 'Tailles, couleurs et promotions', 'Factures à votre marque', 'Pixels Facebook et TikTok', `${L.pro?.smartlinks} liens de paiement`, '4 campagnes WhatsApp / mois'],
     growth: ['Tout Pro, plus :', `Jusqu'à ${L.growth?.products} produits`, 'Liens de paiement illimités', '10 campagnes WhatsApp / mois', 'Support prioritaire'],
     business: ['Tout Growth, plus :', 'Produits et stock illimités', 'Export comptable', '25 campagnes WhatsApp / mois', 'Conseiller dédié'],
@@ -38,7 +39,7 @@ function PlanAccountModal({ plan, onClose }) {
                         <div className="flex items-start justify-between gap-4">
                             <div>
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8D6] px-3 py-1 text-[13px] font-medium text-[#141412]">
-                                    Plan {plan.name} · {plan.price.toLocaleString('fr-FR')} FCFA / mois
+                                    Plan {plan.name} · {money(plan.price, plan.currency)} / mois
                                 </span>
                                 <h3 id="plan-modal-title" className="mt-4 text-[24px] font-medium tracking-[-0.02em] text-[#141412]">Avez-vous déjà un compte Biolinko ?</h3>
                             </div>
@@ -63,7 +64,12 @@ function PlanAccountModal({ plan, onClose }) {
 }
 
 export default function Pricing({ auth }) {
-    const { planPrices: prices = {}, payments: pay = {}, planLimits = {} } = usePage().props;
+    const { planPrices: ownPrices = {}, payments: pay = {}, planLimits = {}, countries = [], storeCountry = 'CM' } = usePage().props;
+    // Tarifs dans la devise du pays choisi (celui de la boutique pour un vendeur connecté)
+    const [countryCode, setCountryCode] = useState(storeCountry);
+    const country = countries.find((c) => c.code === countryCode) || countries[0];
+    const prices = country?.plan_prices || ownPrices;
+    const currency = country?.currency || 'XAF';
     const rates = pay.commission_percent || {};
     const features = planFeatures(planLimits);
     const [yearly, setYearly] = useState(false);
@@ -93,12 +99,22 @@ export default function Pricing({ auth }) {
                             </button>
                         ))}
                     </motion.div>
+                    {countries.length > 1 && (
+                        <motion.label {...reveal(0.2)} className="mt-4 flex items-center justify-center gap-2 text-[14px] text-[#5F5E58]">
+                            {country && <img src={`/images/flags/${country.code.toLowerCase()}.svg`} alt="" className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10" />}
+                            Prix pour
+                            <select value={country?.code} onChange={(e) => setCountryCode(e.target.value)} aria-label="Pays"
+                                className="rounded-full border-black/15 bg-white py-1.5 pl-3 pr-8 text-[14px] font-medium text-[#141412] focus:border-[#141412] focus:ring-[#141412]">
+                                {countries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.symbol})</option>)}
+                            </select>
+                        </motion.label>
+                    )}
                 </div>
 
                 <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     {PLANS.map((p, i) => {
                         const base = Number(prices[p.id] ?? 0);
-                        const price = yearly ? Math.round(base * 0.85) : base;
+                        const price = yearly ? base * 0.85 : base;
                         const href = planHref(p, base);
                         const label = base === 0 ? 'Commencer gratuitement' : `Choisir ${p.name}`;
                         const btn = `mt-7 flex h-11 w-full items-center justify-center rounded-full text-[14px] font-medium transition-colors ${p.highlight ? 'bg-[#FFCC00] text-[#141412] hover:bg-[#FFD633]' : 'border border-black/15 text-[#141412] hover:border-black/40'}`;
@@ -117,15 +133,15 @@ export default function Pricing({ auth }) {
                                 </div>
 
                                 <p className="mt-5 flex items-baseline gap-1.5">
-                                    <motion.span key={price} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-[22px] font-medium tabular-nums">
-                                        {price === 0 ? 'Gratuit' : `${price.toLocaleString('fr-FR')} FCFA`}
+                                    <motion.span key={`${currency}-${price}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-[22px] font-medium tabular-nums">
+                                        {price === 0 ? 'Gratuit' : money(price, currency)}
                                     </motion.span>
                                     {price > 0 && <span className={`text-[14px] ${p.highlight ? 'text-white/55' : 'text-[#5F5E58]'}`}>/ mois</span>}
                                 </p>
 
                                 {href
                                     ? <Link href={href} className={btn}>{label}</Link>
-                                    : <button type="button" onClick={() => setChosen({ ...p, price: base })} className={btn}>{label}</button>}
+                                    : <button type="button" onClick={() => setChosen({ ...p, price: base, currency })} className={btn}>{label}</button>}
 
                                 <ul className={`mt-7 space-y-3 text-[14px] ${p.highlight ? 'text-white/80' : 'text-[#3D3C37]'}`}>
                                     {features[p.id].map((f) => (

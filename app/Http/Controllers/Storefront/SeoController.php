@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Models\User;
+use App\Payments\Countries;
 use App\Support\BusinessTypes;
 use App\Support\HelpCenter;
 use App\Support\IndexNow;
@@ -186,8 +187,8 @@ class SeoController extends Controller
         $landing = Seo::landing();
         $rates = (array) config('payments.commission_percent');
         $out = ['# Biolinko', '', '> '.$landing['description'], '',
-            'Biolinko est une plateforme de commerce en ligne pour les vendeurs du Cameroun. Chaque vendeur a sa boutique à l’adresse <nom>.biolinko.store. Les acheteurs paient en Mobile Money sans installer d’application.', '',
-            '## Formules (prix mensuels en FCFA)', ''];
+            'Biolinko est une plateforme de commerce en ligne pour les vendeurs de 11 pays d’Afrique ('.implode(', ', array_column(Countries::enabled(), 'name')).'). Chaque vendeur a sa boutique à l’adresse <nom>.biolinko.store. Les acheteurs paient en Mobile Money sans installer d’application.', '',
+            '## Formules (prix mensuels en FCFA ; chaque pays paie l’équivalent dans sa devise)', ''];
         foreach (User::PLAN_PRICES as $plan => $price) {
             $out[] = '- '.ucfirst($plan).' : '.($price ? number_format($price, 0, ',', ' ').' FCFA par mois' : 'gratuit').(isset($rates[$plan]) ? ", commission de {$rates[$plan]} % par vente" : '');
         }

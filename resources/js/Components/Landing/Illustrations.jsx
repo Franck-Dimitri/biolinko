@@ -286,9 +286,9 @@ export function CursorTag({ label, color = '#FFCC00', className = '', path = { x
 
 const ORDERS = [
     ['WHATSAPP', 'Nouvelle commande', 'Robe pagne · Taille M', '18 500 FCFA'],
-    ['MTN', 'Paiement reçu', 'Awa M. · Douala', '+32 000 FCFA'],
+    ['MTN', 'Paiement reçu', 'Awa M. · Abidjan', '+32 000 FCFA'],
     ['INSTAGRAM', 'Nouvelle commande', 'Sac en cuir camel', '32 000 FCFA'],
-    ['ORANGE', 'Paiement reçu', 'Jean T. · Yaoundé', '+6 500 FCFA'],
+    ['ORANGE', 'Paiement reçu', 'Fatou D. · Dakar', '+6 500 FCFA'],
 ];
 
 /** Pile de notifications de commandes qui défilent (colonne droite du hero). */

@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Horaires d'ouverture par jour (restaurants, salons…) : { mon: { open: "11:00", close: "23:00" }, tue: null… }.
- * Une fermeture avant l'ouverture passe minuit (ex. 18:00 → 02:00). Heure du Cameroun.
+ * Une fermeture avant l'ouverture passe minuit (ex. 18:00 → 02:00). Heure locale du pays de la boutique (Cameroun par défaut).
  */
 class OpeningHours
 {
@@ -51,12 +51,12 @@ class OpeningHours
     }
 
     /** Ouvert ou fermé maintenant, avec la prochaine heure utile : { open, label }. */
-    public static function status(?array $schedule, ?Carbon $now = null): ?array
+    public static function status(?array $schedule, ?Carbon $now = null, ?string $timezone = null): ?array
     {
         if (! $schedule) {
             return null;
         }
-        $now = ($now ?? now())->copy()->setTimezone(self::TIMEZONE);
+        $now = ($now ?? now())->copy()->setTimezone($timezone ?: self::TIMEZONE);
         $keys = array_keys(self::DAYS);
         $today = $keys[$now->dayOfWeekIso - 1];
         $time = $now->format('H:i');

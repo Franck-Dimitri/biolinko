@@ -20,6 +20,7 @@ const MADAGASCAR = [[49.3, -12], [50.4, -15.5], [49.5, -17.5], [47.3, -24.9], [4
 export const GEO = {
     cm: [12.7, 5.7, 3.2], ga: [11.6, -0.6, 2.2], cg: [15.2, -0.8, 2.6], td: [18.7, 15.4, 5], cd: [23.6, -2.9, 6.5],
     ci: [-5.5, 7.6, 2.8], sn: [-14.5, 14.4, 2], bj: [2.3, 9.3, 1.6], tg: [0.9, 8.6, 1.1], bf: [-1.6, 12.3, 2.6], ml: [-3.5, 17.5, 5], gn: [-10.9, 10.4, 2.4],
+    gh: [-1.0, 7.9, 2.2], sl: [-11.8, 8.5, 1.3], rw: [29.9, -2.0, 1.1], ug: [32.4, 1.4, 2.2], zm: [27.8, -13.5, 3.8],
 };
 
 const LON0 = -20; const LAT0 = 38; const K = 10; const STEP = 1.25;
@@ -63,7 +64,8 @@ export default function AfricaMap({ countries, active, onHover, dark = false, cl
                 return <circle key={i} cx={x} cy={y} r={on ? 3.6 : 3.1} fill={fill} style={{ transition: 'fill .25s, r .25s' }} />;
             })}
 
-            {countries.map((c) => {
+            {/* Le pays survolé en dernier : son étiquette passe au-dessus des autres */}
+            {[...countries].sort((a, b) => Number(a.code === active) - Number(b.code === active)).map((c) => {
                 const [lon, lat] = GEO[c.code];
                 const x = px(lon); const y = py(lat);
                 const on = active === c.code;
@@ -75,7 +77,7 @@ export default function AfricaMap({ countries, active, onHover, dark = false, cl
                         )}
                         <circle cx={x} cy={y} r={on ? 9 : 7} fill={c.live ? '#141412' : col.pinFill} stroke={c.live ? '#FFCC00' : col.pinStroke} strokeWidth="2" style={{ transition: 'r .2s' }} />
                         {c.live && <circle cx={x} cy={y} r={3} fill="#FFCC00" />}
-                        {(on || c.live) && (
+                        {on && (
                             <g pointerEvents="none">
                                 <rect x={x + 14} y={y - 15} width={c.name.length * 8.4 + 22} height={30} rx={8} fill={col.tag} />
                                 <text x={x + 25} y={y + 5} fill={col.tagText} fontSize="14" fontWeight="500" fontFamily="Poppins, sans-serif">{c.name}</text>

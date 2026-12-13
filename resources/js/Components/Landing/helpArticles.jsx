@@ -95,7 +95,7 @@ export const ARTICLES = {
         { h: 'Faire un retrait' },
         { steps: [
             'Dans « Portefeuille », appuyez sur « Retirer ».',
-            'Indiquez le montant (1 000 FCFA minimum) : l’argent part vers votre numéro de retrait enregistré.',
+            'Indiquez le montant (minimum affiché dans votre portefeuille, 1 000 FCFA au Cameroun) : l’argent part vers votre numéro de retrait enregistré.',
             'Appuyez sur « Demander le retrait » : après vérification, le virement part sur votre numéro Mobile Money.',
         ] },
         { tip: 'Les retraits sont gratuits : vous recevez la totalité du montant retiré. Si un virement échoue, l’argent revient sur votre solde.' },

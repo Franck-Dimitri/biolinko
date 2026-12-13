@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, ChevronDown, Mail, MapPin } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { FacebookIcon, InstagramIcon, LinkedinIcon, TiktokIcon, WhatsappIcon, YoutubeIcon } from '@/Components/UI/BrandIcons';
+import { COUNTRIES } from '@/Components/Landing/Countries';
 
 export const PHOTO_CREDITS = [
     ['Robe pagne', 'ItunuIjila', 'CC BY-SA 4.0', 'A_BEAUTIFUL_Ankara_dress.jpg'],
@@ -117,7 +118,7 @@ export default function Footer() {
                 <div className="flex flex-col gap-3 border-t border-white/[0.08] py-6 text-[13px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
                     <p>© {year} Biolinko. Tous droits réservés.</p>
                     <div className="flex flex-wrap items-center gap-5">
-                        <span className="flex items-center gap-1.5"><img src="/images/flags/cm.svg" alt="" className="h-4 w-4 rounded-full object-cover" /> Cameroun</span>
+                        <span className="flex items-center gap-1.5" title={COUNTRIES.map((c) => c.name).join(', ')}><span className="flex -space-x-1">{COUNTRIES.slice(0, 4).map((c) => <img key={c.code} src={`/images/flags/${c.code}.svg`} alt="" className="h-4 w-4 rounded-full object-cover ring-1 ring-[#0F0F0E]" />)}</span> {COUNTRIES.length} pays d’Afrique</span>
                         <button type="button" onClick={() => setCredits((v) => !v)} aria-expanded={credits} className="flex items-center gap-1 hover:text-white">
                             Crédits photos <ChevronDown className={`h-3.5 w-3.5 transition-transform ${credits ? 'rotate-180' : ''}`} />
                         </button>

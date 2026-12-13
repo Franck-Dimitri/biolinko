@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Order;
+use App\Models\PilotApplication;
 use App\Models\Store;
 use App\Models\Subscription;
 use App\Models\User;
@@ -10,6 +11,8 @@ use App\Payments\Gateways\TestGateway;
 use App\Payments\PaymentManager;
 use App\Payments\Subscriptions\SubscriptionPayments;
 use App\Payments\Subscriptions\SubscriptionRenewals;
+use App\Support\OpeningHours;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 
@@ -132,4 +135,26 @@ test('les totaux admin additionnent des FCFA, pas des devises mélangées', func
     $wallet = Wallet::firstOrCreate(['store_id' => $store->id]);
     expect($wallet->withdrawals()->create(['amount' => 50, 'operator' => 'MTN', 'phone_number' => '233244123456', 'status' => 'pending'])->currency)->toBe('GHS')
         ->and(Subscription::create(['user_id' => $owner->id, 'plan' => 'pro', 'amount' => 60, 'status' => 'pending'])->currency)->toBe('GHS');
+});
+
+test('la page d’accueil donne les tarifs de chaque pays dans sa devise', function () {
+    $this->get('/')->assertInertia(fn ($page) => $page->where('countries.10.code', 'GH')
+        ->where('countries.10.plan_prices.growth', 175)->where('countries.0.plan_prices.growth', 7000));
+});
+
+test('le programme pilote accepte un numéro d’un autre pays couvert', function () {
+    $this->post(route('site.pilot.store'), [
+        'name' => 'Kofi', 'business_name' => 'Kofi Wear', 'country' => 'GH', 'phone_whatsapp' => '0244123456',
+        'city' => 'Accra', 'category' => 'vêtements',
+    ])->assertSessionHasNoErrors();
+
+    expect(PilotApplication::first()->phone_whatsapp)->toBe('+233244123456');
+});
+
+test('les horaires d’ouverture suivent le fuseau du pays de la boutique', function () {
+    $schedule = array_fill_keys(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], ['open' => '09:00', 'close' => '18:00']);
+    $now = Carbon::parse('2026-12-14 17:30:00', 'UTC'); // 18 h 30 à Douala, 17 h 30 à Accra
+
+    expect(OpeningHours::status($schedule, $now, Countries::timezone('CM'))['open'])->toBeFalse()
+        ->and(OpeningHours::status($schedule, $now, Countries::timezone('GH'))['open'])->toBeTrue();
 });

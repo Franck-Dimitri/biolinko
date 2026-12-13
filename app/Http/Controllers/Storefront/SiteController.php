@@ -22,7 +22,7 @@ class SiteController extends Controller
     public function about(): Response
     {
         return Inertia::render('Site/About')
-            ->withViewData(['meta' => Seo::page('À propos', 'Biolinko aide les commerçants du Cameroun à vendre en ligne et à encaisser en Mobile Money, depuis leur téléphone.', '/a-propos')]);
+            ->withViewData(['meta' => Seo::page('À propos', 'Biolinko aide les commerçants d’Afrique à vendre en ligne et à encaisser en Mobile Money, depuis leur téléphone.', '/a-propos')]);
     }
 
     public function contact(): Response
@@ -60,7 +60,7 @@ class SiteController extends Controller
     public function pilot(): Response
     {
         return Inertia::render('Site/Pilot', ['channels' => PilotApplication::CHANNELS, 'volumes' => PilotApplication::VOLUMES])
-            ->withViewData(['meta' => Seo::page('Programme pilote', 'Rejoignez les premiers vendeurs Biolinko au Cameroun : boutique installée avec vous et accompagnement personnalisé.', '/programme-pilote')]);
+            ->withViewData(['meta' => Seo::page('Programme pilote', 'Rejoignez les premiers vendeurs Biolinko : boutique installée avec vous et accompagnement personnalisé.', '/programme-pilote')]);
     }
 
     public function storePilot(Request $request): RedirectResponse
@@ -70,14 +70,22 @@ class SiteController extends Controller
             return back()->with('pilot_sent', true);
         }
 
+        // Pays du numéro WhatsApp (Cameroun si l'ancien formulaire ne l'envoie pas)
+        $request->merge(['country' => strtoupper((string) ($request->input('country') ?: 'CM'))]);
+        $country = $request->input('country');
+
         $data = $request->validate([
+            'country' => ['required', Rule::in(array_keys(Countries::enabled()))],
             'name' => ['required', 'string', 'max:120'],
             'business_name' => ['required', 'string', 'max:120'],
-            'phone_whatsapp' => ['required', 'string', 'max:30', function ($attr, $value, $fail) {
+            'phone_whatsapp' => ['required', 'string', 'max:30', function ($attr, $value, $fail) use ($country) {
+                if (! Countries::isEnabled($country)) {
+                    return;
+                }
                 try {
-                    Countries::formatPhone('CM', (string) $value);
+                    Countries::formatPhone($country, (string) $value);
                 } catch (\InvalidArgumentException $e) {
-                    $fail('Entrez un numéro WhatsApp camerounais valide (9 chiffres, ex. 6XX XX XX XX).');
+                    $fail($e->getMessage());
                 }
             }],
             'email' => ['nullable', 'email', 'max:190'],
@@ -91,7 +99,8 @@ class SiteController extends Controller
             'name' => 'nom', 'business_name' => 'nom de la boutique', 'phone_whatsapp' => 'numéro WhatsApp', 'city' => 'ville', 'category' => 'ce que vous vendez',
         ]);
 
-        $data['phone_whatsapp'] = '+'.Countries::formatPhone('CM', $data['phone_whatsapp']);
+        $data['phone_whatsapp'] = '+'.Countries::formatPhone($country, $data['phone_whatsapp']);
+        unset($data['country']); // déjà porté par l'indicatif du numéro
         PilotApplication::create($data);
 
         return back()->with('pilot_sent', true);

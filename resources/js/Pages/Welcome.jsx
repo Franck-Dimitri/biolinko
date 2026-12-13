@@ -32,7 +32,7 @@ function Hero({ auth }) {
                     <div className="min-w-0 px-5 pb-10 pt-16 sm:px-8 sm:pt-24 lg:px-12 lg:pb-20">
                         <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
                             className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-1 text-[13px] text-[#5F5E58]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> Disponible au Cameroun
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> Disponible dans 11 pays d’Afrique
                         </motion.span>
                         <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.05, ease: EASE_OUT }}
                             className="mt-6 text-[44px] font-medium leading-[1.02] tracking-[-0.035em] text-[#141412] sm:text-[64px]">
@@ -192,7 +192,7 @@ function AllFeatures() {
                         <Eyebrow>Fonctionnalités</Eyebrow>
                         <RevealWords text="Et bien plus encore, déjà inclus" className={`mt-4 ${H2} text-[#141412]`} />
                     </div>
-                    <motion.p {...reveal(0.2)} className="max-w-[380px] text-[16px] text-[#5F5E58]">Trente outils pensés pour les commerçants qui vendent en ligne au Cameroun, sans rien installer.</motion.p>
+                    <motion.p {...reveal(0.2)} className="max-w-[380px] text-[16px] text-[#5F5E58]">Trente outils pensés pour les commerçants qui vendent en ligne en Afrique, sans rien installer.</motion.p>
                 </div>
                 <motion.div {...reveal(0.1)} className="mt-10"><Features /></motion.div>
             </div>
@@ -286,8 +286,8 @@ function Count({ from, to, suffix }) {
 
 function Facts() {
     const facts = [
-        [100, 0, ' FCFA', 'pour ouvrir votre boutique'],
-        [100, 0, ' FCFA', 'de frais sur vos retraits'],
+        [100, 0, '', 'frais pour ouvrir votre boutique'],
+        [100, 0, '', 'frais sur vos retraits'],
         [50, 0, ' %', 'de commission sur la livraison'],
         [0, 3, ' jours', 'après la livraison, votre argent est disponible'],
     ];

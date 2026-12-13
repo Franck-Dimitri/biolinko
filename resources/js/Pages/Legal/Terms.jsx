@@ -39,7 +39,7 @@ const sections = [
         title: 'Paiements et frais',
         body: (
             <>
-                <p>Les acheteurs paient par Mobile Money (MTN Mobile Money et Orange Money au Cameroun). Le paiement est confirmé lorsque l’acheteur valide la demande sur son téléphone.</p>
+                <p>Les acheteurs paient par Mobile Money, avec les opérateurs disponibles dans le pays de la boutique (par exemple MTN Mobile Money, Orange Money, Airtel Money, Moov Money ou M-Pesa). Les montants sont exprimés dans la devise de la boutique. Le paiement est confirmé lorsque l’acheteur valide la demande sur son téléphone.</p>
                 <ul>
                     <li>Des <strong>frais de paiement Mobile Money de 3,5 %</strong> sont ajoutés au montant payé par l’acheteur. Ils couvrent les frais de l’opérateur de paiement.</li>
                     <li>Sur chaque vente payée, Biolinko prélève une <strong>commission</strong> sur le prix fixé par le vendeur, selon sa formule au moment du paiement : <strong>10 %</strong> (Starter), <strong>8 %</strong> (Pro), <strong>6 %</strong> (Growth) et <strong>4 %</strong> (Business). Cette commission est la seule rémunération de Biolinko sur la vente : elle ne porte pas sur les frais de livraison, qui reviennent entièrement au vendeur. Le montant net est indiqué sur chaque commande.</li>

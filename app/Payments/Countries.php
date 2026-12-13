@@ -107,6 +107,12 @@ class Countries
         return collect(array_keys(User::PLAN_PRICES))->mapWithKeys(fn ($p) => [$p => static::planPrice($code, $p)])->all();
     }
 
+    /** Fuseau horaire du pays (horaires d'ouverture des boutiques). */
+    public static function timezone(?string $code): string
+    {
+        return config('payments.countries.'.strtoupper((string) $code).'.timezone') ?: 'Africa/Douala';
+    }
+
     /** Symbole affiché d'une devise (XAF et XOF => FCFA, GHS => GH₵…). */
     public static function symbol(?string $currency): string
     {
@@ -136,6 +142,7 @@ class Countries
             'code' => $c['code'], 'name' => $c['name'], 'dial' => $c['dial'], 'digits' => (array) $c['digits'],
             'currency' => $c['currency'], 'symbol' => $c['symbol'] ?? $c['currency'],
             'operators' => array_keys($c['operators']), 'prefixes' => $c['prefixes'] ?? (object) [],
+            'plan_prices' => static::planPrices($c['code']),
         ])->values()->all();
     }
 

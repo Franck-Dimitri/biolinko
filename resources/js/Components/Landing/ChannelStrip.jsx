@@ -12,7 +12,7 @@ const SOCIALS = [
     [FacebookIcon, '#1877F2', 'Facebook'],
 ];
 
-// Chaque opérateur avec les pays où il est prévu (le pays ouvert en premier)
+// Chaque opérateur avec les pays où il est disponible
 const OPERATORS = Object.keys(OPERATOR_NAMES).map((op) => ({
     op,
     countries: COUNTRIES.filter((c) => c.ops.includes(op)).sort((a, b) => Number(!!b.live) - Number(!!a.live)),
@@ -35,7 +35,7 @@ export default function ChannelStrip() {
                     </ul>
                 </div>
                 <div className="lg:border-l lg:border-black/[0.07] lg:pl-12">
-                    <p className="text-[13px] text-[#8B8A83]">Encaissez avec le Mobile Money de vos clients · <span className="text-[#141412]">disponible au Cameroun</span>, {COUNTRIES.length - 1} autres pays bientôt</p>
+                    <p className="text-[13px] text-[#8B8A83]">Encaissez avec le Mobile Money de vos clients · <span className="text-[#141412]">dans {COUNTRIES.length} pays</span></p>
                     <ul className="mt-3 flex flex-wrap gap-2.5">
                         {OPERATORS.map(({ op, countries }, i) => {
                             const isLive = countries.some((c) => c.live);

@@ -14,7 +14,7 @@ const VALUES = [
 export default function About() {
     return (
         <SiteLayout title="À propos" eyebrow="À propos" heading="Aider chaque commerçant à vendre en ligne, simplement"
-            intro="Biolinko est né d’un constat : au Cameroun, des milliers de commerçants vendent déjà sur WhatsApp, Instagram, TikTok et Facebook, mais tout se gère encore à la main, entre messages, captures d’écran et cahier de comptes.">
+            intro="Biolinko est né d’un constat : en Afrique, des milliers de commerçants vendent déjà sur WhatsApp, Instagram, TikTok et Facebook, mais tout se gère encore à la main, entre messages, captures d’écran et cahier de comptes.">
             <Section top={false} className="bg-white py-20 sm:py-24" innerClassName="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
                 <motion.div {...reveal()}>
                     <h2 className="text-[28px] font-medium leading-tight tracking-[-0.02em] sm:text-[34px]">Ce que nous faisons</h2>
@@ -42,8 +42,8 @@ export default function About() {
             <Section className="bg-white py-20 sm:py-24" innerClassName="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
                 <motion.div {...reveal()} className="space-y-4">
                     <p className="flex items-center gap-2 text-[14px] text-[#5F5E58]"><MapPin className="h-4 w-4" /> Douala, Cameroun</p>
-                    <h2 className="text-[28px] font-medium tracking-[-0.02em] sm:text-[34px]">Le Cameroun d’abord</h2>
-                    <p className="text-[17px] leading-relaxed text-[#5F5E58]">Biolinko ouvre d’abord au Cameroun, avec MTN Mobile Money et Orange Money, dans le cadre d’un programme pilote avec un petit groupe de vendeurs. D’autres pays d’Afrique centrale et de l’Ouest suivront, avec les opérateurs de chaque pays.</p>
+                    <h2 className="text-[28px] font-medium tracking-[-0.02em] sm:text-[34px]">Né au Cameroun, ouvert à l’Afrique</h2>
+                    <p className="text-[17px] leading-relaxed text-[#5F5E58]">Biolinko est né à Douala et accueille aujourd’hui les vendeurs de onze pays : Cameroun, Congo, RD Congo, Côte d’Ivoire, Sénégal, Bénin, Ghana, Sierra Leone, Rwanda, Ouganda et Zambie. Chaque boutique vend dans sa devise, avec les opérateurs Mobile Money de son pays (MTN, Orange, Airtel, Moov, M-Pesa…).</p>
                 </motion.div>
                 <motion.div {...reveal(0.1)} className="rounded-[24px] border border-black/[0.08] bg-[#FBFAF6] p-7 sm:p-9">
                     <p className="text-[18px] font-medium">Vous vendez déjà en ligne ?</p>

@@ -435,7 +435,7 @@ export default function Index({ store, reviews = [], stats = {}, businessTypes =
                                         </Field>
                                     </div>
                                 </Group>
-                                <Group title="Horaires d’ouverture" sub="La vitrine indique si vous êtes ouvert en ce moment, à l’heure du Cameroun.">
+                                <Group title="Horaires d’ouverture" sub="La vitrine indique si vous êtes ouvert en ce moment, à l’heure de votre pays.">
                                     <OpeningScheduleEditor value={data.opening_schedule} onChange={(v) => setData('opening_schedule', v)} />
                                     {!data.opening_schedule && <Field label="Ou en texte libre"><input value={data.opening_hours} onChange={set('opening_hours')} placeholder="Lun – Sam, 9h – 19h" className={fieldClass} /></Field>}
                                 </Group>

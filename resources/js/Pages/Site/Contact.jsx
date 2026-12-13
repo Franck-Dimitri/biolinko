@@ -39,7 +39,7 @@ export default function Contact() {
                 <div className="mt-12 grid gap-4 md:grid-cols-2">
                     {[
                         [LifeBuoy, 'Centre d’aide', 'Des guides pas à pas pour créer votre boutique, encaisser et retirer votre argent.', route('site.help'), 'Voir les guides'],
-                        [Rocket, 'Programme pilote', 'Vous vendez en ligne au Cameroun ? Nous installons votre boutique avec vous.', route('site.pilot'), 'Rejoindre le pilote'],
+                        [Rocket, 'Programme pilote', 'Vous vendez déjà en ligne ? Nous installons votre boutique avec vous.', route('site.pilot'), 'Rejoindre le pilote'],
                     ].map(([Icon, title, text, href, cta], i) => (
                         <motion.div key={title} {...reveal(0.1 + i * 0.06)}>
                             <Link href={href} className="group flex h-full items-start gap-4 rounded-[24px] bg-[#FBFAF6] p-7 transition-colors hover:bg-[#F6F5F1]">
