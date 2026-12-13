@@ -5,12 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class Withdrawal extends Model
 {
     use HasFactory;
 
     protected $fillable = [
+        'currency',
         'payment_provider',
         'payment_reference',
         'fee',
@@ -33,6 +35,14 @@ class Withdrawal extends Model
         'processed_at' => 'datetime',
     ];
 
+    /** Devise du montant : celle de la boutique du vendeur (XAF par défaut). */
+    protected static function booted(): void
+    {
+        static::creating(function (Withdrawal $m) {
+            $m->currency ??= $m->wallet?->store?->currency ?: 'XAF';
+        });
+    }
+
     public function wallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class);
@@ -50,7 +60,7 @@ class Withdrawal extends Model
      */
     public function settle(bool $success, ?string $transactionId = null): bool
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($success, $transactionId) {
+        return DB::transaction(function () use ($success, $transactionId) {
             $w = static::whereKey($this->id)->lockForUpdate()->first();
             if (! $w || in_array($w->status, ['completed', 'rejected'], true)) {
                 return false;

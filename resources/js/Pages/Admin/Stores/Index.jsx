@@ -81,7 +81,7 @@ export default function Index({ stores, metrics = {}, filters = {} }) {
                                         ) : '—'}
                                     </td>
                                     <td className="px-4 py-3.5 text-right text-[13px] text-[#5F5E58]">{s.products_count} produit{s.products_count > 1 ? 's' : ''}<br />{s.orders_count} commande{s.orders_count > 1 ? 's' : ''}</td>
-                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(s.wallet?.balance_available || 0)}</td>
+                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(s.wallet?.balance_available || 0, s.currency)}</td>
                                     <td className="px-4 py-3.5">
                                         <span className="flex flex-wrap gap-1.5">
                                             <Badge tone={s.is_published ? 'success' : 'neutral'}>{s.is_published ? 'En ligne' : 'Brouillon'}</Badge>

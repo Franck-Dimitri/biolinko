@@ -27,9 +27,9 @@ function Row({ w }) {
     };
 
     const text = {
-        transfer: `Envoyer ${fcfa(w.net_amount ?? w.amount)} par Mobile Money au ${w.phone_number} ?`,
-        manual: `Vous avez déjà envoyé ${fcfa(w.net_amount ?? w.amount)} au ${w.phone_number} vous-même ?`,
-        reject: `Rejeter ce retrait ? ${fcfa(w.amount)} retournent sur le solde du vendeur.`,
+        transfer: `Envoyer ${fcfa(w.net_amount ?? w.amount, w.currency)} par Mobile Money au ${w.phone_number} ?`,
+        manual: `Vous avez déjà envoyé ${fcfa(w.net_amount ?? w.amount, w.currency)} au ${w.phone_number} vous-même ?`,
+        reject: `Rejeter ce retrait ? ${fcfa(w.amount, w.currency)} retournent sur le solde du vendeur.`,
     };
 
     return (
@@ -37,11 +37,11 @@ function Row({ w }) {
             <div className="flex flex-wrap items-center gap-4">
                 <OperatorLogo op={w.operator} className="h-10 w-10 shrink-0" />
                 <div className="min-w-0 flex-1">
-                    <p className="text-[15px] text-[#141412]"><span className="font-medium tabular-nums">{fcfa(w.net_amount ?? w.amount)}</span> à envoyer au <span className="tabular-nums">{w.phone_number}</span></p>
+                    <p className="text-[15px] text-[#141412]"><span className="font-medium tabular-nums">{fcfa(w.net_amount ?? w.amount, w.currency)}</span> à envoyer au <span className="tabular-nums">{w.phone_number}</span></p>
                     <p className="text-[13px] text-[#8B8A83]">
                         {store ? <Link href={route('admin.users.show', store.user?.id || 0)} className="hover:underline">{store.name}</Link> : 'Boutique'}
                         {' · '}demandé {dateTime(w.created_at)}
-                        {Number(w.fee) > 0 && <> · retrait {fcfa(w.amount)}, frais {fcfa(w.fee)}</>}
+                        {Number(w.fee) > 0 && <> · retrait {fcfa(w.amount, w.currency)}, frais {fcfa(w.fee, w.currency)}</>}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

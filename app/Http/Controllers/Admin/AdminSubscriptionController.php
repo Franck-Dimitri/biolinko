@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Payments\Countries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -42,13 +43,13 @@ class AdminSubscriptionController extends Controller
                 'active_paid' => array_sum($counts),
                 'counts' => $counts,
                 'expiring' => $sellers()->whereIn('plan', ['pro', 'growth', 'business'])->whereBetween('subscription_expires_at', [now(), now()->addDays(7)])->count(),
-                // Revenu mensuel si chaque abonnement actif était renouvelé au mois
-                'mrr' => collect($counts)->map(fn ($n, $plan) => $n * User::planPrice($plan))->sum(),
+                // Revenu mensuel si chaque abonnement actif était renouvelé au mois, en FCFA (prix dans la devise de chaque vendeur)
+                'mrr' => (int) round($sellers()->whereIn('plan', ['pro', 'growth', 'business'])->where('subscription_expires_at', '>', now())->with('store:id,user_id,country,currency')->get(['id', 'plan'])
+                    ->sum(fn ($u) => Countries::toXaf($u->localPlanPrice($u->plan), $u->currency()))),
             ],
             'filters' => ['plan' => $planFilter, 'search' => $search],
         ]);
     }
-
 
     public function updatePlan(Request $request, User $user): RedirectResponse
     {

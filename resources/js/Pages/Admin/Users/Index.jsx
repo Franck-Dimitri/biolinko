@@ -130,7 +130,7 @@ export default function Index({ users, metrics = {}, filters = {}, businessTypes
                                         {u.role === 'admin' ? <Badge tone="info">Admin</Badge> : <Badge tone={PLAN_TONE[u.plan || 'starter']}>{(u.plan || 'starter').replace(/^./, (c) => c.toUpperCase())}</Badge>}
                                     </td>
                                     <td className="px-4 py-3.5 text-right text-[13px] text-[#5F5E58]">
-                                        {u.store ? <>{u.store.products_count} produit{u.store.products_count > 1 ? 's' : ''} · {u.store.orders_count} cmd<br /><span className="tabular-nums">{fcfa(u.store.wallet?.balance_available || 0)} dispo</span></> : '—'}
+                                        {u.store ? <>{u.store.products_count} produit{u.store.products_count > 1 ? 's' : ''} · {u.store.orders_count} cmd<br /><span className="tabular-nums">{fcfa(u.store.wallet?.balance_available || 0, u.store.currency)} dispo</span></> : '—'}
                                     </td>
                                     <td className="px-4 py-3.5 text-[#5F5E58]">{shortDate(u.created_at)}</td>
                                     <td className="px-4 py-3.5">

@@ -12,6 +12,7 @@ class Subscription extends Model
     use HasFactory;
 
     protected $fillable = [
+        'currency',
         'payment_provider',
         'payment_reference',
         'user_id',
@@ -31,6 +32,14 @@ class Subscription extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
     ];
+
+    /** Devise du montant : celle de la boutique du vendeur (XAF par défaut). */
+    protected static function booted(): void
+    {
+        static::creating(function (Subscription $m) {
+            $m->currency ??= $m->user?->store?->currency ?: 'XAF';
+        });
+    }
 
     public function user(): BelongsTo
     {

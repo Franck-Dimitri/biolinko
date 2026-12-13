@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Order;
 use App\Models\Store;
 use App\Models\Subscription;
 use App\Models\User;
@@ -113,4 +114,22 @@ test('le paiement sur le solde annonce les montants dans la devise du vendeur', 
 
     expect((float) Wallet::where('store_id', $store->id)->value('balance_available'))->toBe(8000.0)
         ->and(Subscription::where('user_id', $user->id)->value('amount'))->toEqual(42000);
+});
+
+test('les totaux admin additionnent des FCFA, pas des devises mélangées', function () {
+    $owner = User::factory()->create(['role' => 'seller']);
+    $store = $owner->ensureStore('ama-bakes', 'Ama Bakes', 'GH');
+    $order = fn (string $ref, float $total, string $currency) => Order::create(['tracking_code' => $ref, 'store_id' => $store->id,
+        'customer_name' => 'Kofi', 'customer_phone' => '233244123456', 'city' => 'Accra', 'address_details' => 'Osu',
+        'price_vendor' => $total, 'saas_margin' => 0, 'api_fee' => 0, 'total_client' => $total, 'currency' => $currency,
+        'status' => 'delivered', 'payment_status' => 'paid']);
+    $order('BLK-GH1', 100, 'GHS');
+    $order('BLK-CM1', 5000, 'XAF');
+
+    expect(Countries::toXaf(100, 'GHS'))->toEqual(4000.0)
+        ->and((float) Order::sum(Countries::sqlToXaf('total_client')))->toEqual(9000.0);
+
+    $wallet = Wallet::firstOrCreate(['store_id' => $store->id]);
+    expect($wallet->withdrawals()->create(['amount' => 50, 'operator' => 'MTN', 'phone_number' => '233244123456', 'status' => 'pending'])->currency)->toBe('GHS')
+        ->and(Subscription::create(['user_id' => $owner->id, 'plan' => 'pro', 'amount' => 60, 'status' => 'pending'])->currency)->toBe('GHS');
 });

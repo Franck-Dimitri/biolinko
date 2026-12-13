@@ -111,6 +111,8 @@ function PlanBox({ vendor, daysRemaining }) {
 }
 
 export default function Show({ vendor, stats = {}, reports = [], withdrawals = [], subscriptions = [], daysRemaining = null, pilot = null, managed = null }) {
+    // Montants de ce vendeur : devise de sa boutique
+    const storeCurrency = vendor?.store?.currency || 'XAF';
     const store = vendor.store;
     const [tab, setTab] = useState('products');
     const [moderation, setModeration] = useState(null); // { type, id, name, info }
@@ -152,9 +154,9 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                 ) : null}
 
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                    <Stat label="Ventes encaissées" value={fcfa(stats.total_revenue)} hint={`${stats.orders_breakdown?.paid ?? 0} payées · ${stats.delivered_count ?? 0} livrées`} Icon={ShoppingBag} />
-                    <Stat label="Commissions Biolinko" value={fcfa(stats.commission_paid)} Icon={Crown} delay={0.03} />
-                    <Stat label="Solde disponible" value={fcfa(stats.wallet_available)} hint={`${fcfa(stats.wallet_held)} en attente · ${fcfa(stats.wallet_pending)} en retrait`} Icon={Wallet} delay={0.06} />
+                    <Stat label="Ventes encaissées" value={fcfa(stats.total_revenue, storeCurrency)} hint={`${stats.orders_breakdown?.paid ?? 0} payées · ${stats.delivered_count ?? 0} livrées`} Icon={ShoppingBag} />
+                    <Stat label="Commissions Biolinko" value={fcfa(stats.commission_paid, storeCurrency)} Icon={Crown} delay={0.03} />
+                    <Stat label="Solde disponible" value={fcfa(stats.wallet_available, storeCurrency)} hint={`${fcfa(stats.wallet_held, storeCurrency)} en attente · ${fcfa(stats.wallet_pending, storeCurrency)} en retrait`} Icon={Wallet} delay={0.06} />
                     <Stat label="Produits" value={`${stats.active_products_count ?? 0} / ${stats.products_count ?? 0}`} hint="visibles / total" Icon={Package} delay={0.09} />
                 </div>
 
@@ -174,7 +176,7 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                                                 <span className="max-w-[260px] truncate text-[#141412]">{p.title}</span>
                                             </span>
                                         </td>
-                                        <td className="px-4 py-3 text-right tabular-nums">{fcfa(p.is_promo && p.promo_price ? p.promo_price : p.price_vendor)}</td>
+                                        <td className="px-4 py-3 text-right tabular-nums">{fcfa(p.is_promo && p.promo_price ? p.promo_price : p.price_vendor, storeCurrency)}</td>
                                         <td className="px-4 py-3 text-right tabular-nums">{p.stock}</td>
                                         <td className="px-4 py-3"><Badge tone={p.is_active ? 'success' : 'neutral'}>{p.is_active ? 'Visible' : 'Masqué'}</Badge></td>
                                         <td className="px-4 py-3">
@@ -197,7 +199,7 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                                         <td className="px-4 py-3"><a href={route('order.track', o.tracking_code)} target="_blank" rel="noreferrer" className="font-mono text-[13px] text-[#141412] hover:underline">{o.tracking_code}</a></td>
                                         <td className="px-4 py-3">{o.customer_name}</td>
                                         <td className="px-4 py-3 text-[#5F5E58]">{shortDate(o.created_at)}</td>
-                                        <td className="px-4 py-3 text-right tabular-nums">{fcfa(o.total_client)}</td>
+                                        <td className="px-4 py-3 text-right tabular-nums">{fcfa(o.total_client, o.currency)}</td>
                                         <td className="px-4 py-3"><OrderStatus status={o.status} /></td>
                                     </tr>
                                 ))}
@@ -233,7 +235,7 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                                                 const [label, tone] = WITHDRAWAL_STATUS[w.status] || WITHDRAWAL_STATUS.pending;
                                                 return (
                                                     <li key={w.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
-                                                        <span><span className="block tabular-nums text-[#141412]">{fcfa(w.amount)}{Number(w.fee) > 0 && <span className="text-[13px] text-[#8B8A83]"> · net {fcfa(w.net_amount)}</span>}</span><span className="text-[12px] text-[#8B8A83]">{w.phone_number} · {dateTime(w.created_at)}</span></span>
+                                                        <span><span className="block tabular-nums text-[#141412]">{fcfa(w.amount, w.currency)}{Number(w.fee) > 0 && <span className="text-[13px] text-[#8B8A83]"> · net {fcfa(w.net_amount, w.currency)}</span>}</span><span className="text-[12px] text-[#8B8A83]">{w.phone_number} · {dateTime(w.created_at)}</span></span>
                                                         <Badge tone={tone}>{label}</Badge>
                                                     </li>
                                                 );
@@ -248,7 +250,7 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                                             {subscriptions.map((s) => (
                                                 <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
                                                     <span><span className="block text-[#141412]">{(s.plan || '').replace(/^./, (c) => c.toUpperCase())} · {s.billing_cycle} mois</span><span className="text-[12px] text-[#8B8A83]">{SUB_SOURCE[s.payment_provider] || 'Mobile Money'} · {dateTime(s.created_at)}</span></span>
-                                                    <span className="text-right"><span className="block tabular-nums">{fcfa(s.amount)}</span><Badge tone={s.payment_status === 'paid' ? 'success' : s.payment_status === 'failed' ? 'danger' : 'warning'}>{s.payment_status === 'paid' ? 'Payé' : s.payment_status === 'failed' ? 'Échoué' : 'En attente'}</Badge></span>
+                                                    <span className="text-right"><span className="block tabular-nums">{fcfa(s.amount, s.currency)}</span><Badge tone={s.payment_status === 'paid' ? 'success' : s.payment_status === 'failed' ? 'danger' : 'warning'}>{s.payment_status === 'paid' ? 'Payé' : s.payment_status === 'failed' ? 'Échoué' : 'En attente'}</Badge></span>
                                                 </li>
                                             ))}
                                         </ul>

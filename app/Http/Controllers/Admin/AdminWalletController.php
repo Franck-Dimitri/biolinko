@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\Withdrawal;
+use App\Payments\Countries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -21,6 +22,7 @@ class AdminWalletController extends Controller
     {
         $cost = config('payments.gateway_cost_percent');
 
+        // Montants convertis en FCFA : les boutiques vendent dans plusieurs devises
         $period = function (?Carbon $from, ?Carbon $to) use ($cost) {
             $orders = Order::where('payment_status', 'paid')
                 ->when($from, fn ($q) => $q->where('paid_at', '>=', $from))->when($to, fn ($q) => $q->where('paid_at', '<', $to));
@@ -29,16 +31,16 @@ class AdminWalletController extends Controller
             $subs = Subscription::where('payment_status', 'paid')->where(fn ($q) => $q->whereNull('payment_provider')->orWhereNotIn('payment_provider', ['simulation', 'admin']))
                 ->when($from, fn ($q) => $q->where('updated_at', '>=', $from))->when($to, fn ($q) => $q->where('updated_at', '<', $to));
 
-            $collected = (float) (clone $orders)->sum('total_client') + (float) (clone $subs)->sum('amount');
-            $paidOut = (float) (clone $withdrawals)->sum('net_amount');
+            $collected = (float) (clone $orders)->sum(Countries::sqlToXaf('total_client')) + (float) (clone $subs)->sum(Countries::sqlToXaf('amount'));
+            $paidOut = (float) (clone $withdrawals)->sum(Countries::sqlToXaf('net_amount'));
 
             $r = [
-                'commissions' => (float) (clone $orders)->sum('commission_amount'),
-                'client_fees' => (float) (clone $orders)->sum('saas_margin'),
-                'withdrawal_fees' => (float) (clone $withdrawals)->sum('fee'),
-                'subscriptions' => (float) (clone $subs)->sum('amount'),
+                'commissions' => (float) (clone $orders)->sum(Countries::sqlToXaf('commission_amount')),
+                'client_fees' => (float) (clone $orders)->sum(Countries::sqlToXaf('saas_margin')),
+                'withdrawal_fees' => (float) (clone $withdrawals)->sum(Countries::sqlToXaf('fee')),
+                'subscriptions' => (float) (clone $subs)->sum(Countries::sqlToXaf('amount')),
                 'gateway_cost' => round($collected * $cost['collection'] / 100 + $paidOut * $cost['payout'] / 100),
-                'gmv' => (float) (clone $orders)->sum('total_client'),
+                'gmv' => (float) (clone $orders)->sum(Countries::sqlToXaf('total_client')),
                 'orders' => (clone $orders)->count(),
             ];
             $r['gross'] = $r['commissions'] + $r['client_fees'] + $r['withdrawal_fees'] + $r['subscriptions'];

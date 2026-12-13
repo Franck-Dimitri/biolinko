@@ -39,7 +39,7 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
         <AuthenticatedLayout>
             <Head title="Vue d’ensemble, Administration Biolinko" />
             <div className="space-y-6 pb-12">
-                <PageHeader title="Vue d’ensemble" sub="L’activité de la plateforme, ce qu’elle rapporte et ce qui attend une action." />
+                <PageHeader title="Vue d’ensemble" sub="L’activité de la plateforme, ce qu’elle rapporte et ce qui attend une action. Montants de tous les pays convertis en FCFA." />
 
                 {/* À traiter */}
                 <motion.div {...reveal()} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -132,7 +132,7 @@ export default function Dashboard({ metrics = {}, revenue = {}, revenue30 = {}, 
                                             <span className="block truncate text-[#141412]">{w.wallet?.store?.name || 'Boutique'}</span>
                                             <span className="block text-[12px] text-[#8B8A83]">{w.operator === 'ORANGE' ? 'Orange Money' : 'MTN MoMo'} · {dateTime(w.created_at)}</span>
                                         </span>
-                                        <span className="shrink-0 tabular-nums text-[#141412]">{fcfa(w.amount)}</span>
+                                        <span className="shrink-0 tabular-nums text-[#141412]">{fcfa(w.amount, w.currency)}</span>
                                     </li>
                                 ))}
                             </ul>

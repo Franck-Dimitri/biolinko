@@ -69,8 +69,8 @@ export default function ProductsIndex({ products, metrics = {}, filters = {} }) 
                                     </td>
                                     <td className="px-4 py-3 text-right tabular-nums">
                                         {p.is_promo && p.promo_price
-                                            ? <><span className="block text-[#141412]">{fcfa(p.promo_price)}</span><span className="text-[12px] text-[#8B8A83] line-through">{fcfa(p.price_vendor)}</span></>
-                                            : fcfa(p.price_vendor)}
+                                            ? <><span className="block text-[#141412]">{fcfa(p.promo_price, p.store?.currency)}</span><span className="text-[12px] text-[#8B8A83] line-through">{fcfa(p.price_vendor, p.store?.currency)}</span></>
+                                            : fcfa(p.price_vendor, p.store?.currency)}
                                     </td>
                                     <td className={`px-4 py-3 text-right tabular-nums ${Number(p.stock) === 0 ? 'text-[#B91C1C]' : ''}`}>{p.stock}</td>
                                     <td className="px-4 py-3">

@@ -41,7 +41,7 @@ export default function Index({ orders, metrics = {}, filters = {} }) {
                         <div className="mb-3 flex items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <p className="font-mono text-[14px] text-[#141412]">{current.tracking_code}</p>
-                                <p className="text-[13px] text-[#8B8A83]">{current.store?.name} · {current.customer_name} · payé {fcfa(current.total_client)}</p>
+                                <p className="text-[13px] text-[#8B8A83]">{current.store?.name} · {current.customer_name} · payé {fcfa(current.total_client, current.currency)}</p>
                             </div>
                             <button type="button" onClick={() => setRefunding(null)} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full text-[#8B8A83] hover:bg-[#F2F1EC]"><X className="h-4 w-4" /></button>
                         </div>
@@ -72,13 +72,13 @@ export default function Index({ orders, metrics = {}, filters = {} }) {
                                         {OPERATOR[o.payment_operator] || o.payment_operator || '—'}
                                         {o.payment_provider && <span className="block text-[12px] text-[#8B8A83]">{PROVIDER[o.payment_provider] || o.payment_provider}</span>}
                                     </td>
-                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(o.total_client)}</td>
-                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#5F5E58]">{o.payment_status === 'paid' ? fcfa(Number(o.saas_margin) + Number(o.commission_amount)) : '—'}</td>
+                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(o.total_client, o.currency)}</td>
+                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#5F5E58]">{o.payment_status === 'paid' ? fcfa(Number(o.saas_margin) + Number(o.commission_amount), o.currency) : '—'}</td>
                                     <td className="px-4 py-3.5">
                                         <span className="flex flex-wrap gap-1.5">
                                             <OrderStatus status={o.status} />
                                             {o.is_manual ? <Badge>Facture manuelle</Badge> : null}
-                                            {Number(o.refunded_amount) > 0 && <Badge tone="danger">Remboursé {fcfa(o.refunded_amount)}</Badge>}
+                                            {Number(o.refunded_amount) > 0 && <Badge tone="danger">Remboursé {fcfa(o.refunded_amount, o.currency)}</Badge>}
                                         </span>
                                     </td>
                                     <td className="flex items-center gap-1 px-4 py-3.5">

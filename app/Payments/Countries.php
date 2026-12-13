@@ -3,6 +3,8 @@
 namespace App\Payments;
 
 use App\Models\User;
+use Illuminate\Contracts\Database\Query\Expression;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -135,6 +137,43 @@ class Countries
             'currency' => $c['currency'], 'symbol' => $c['symbol'] ?? $c['currency'],
             'operators' => array_keys($c['operators']), 'prefixes' => $c['prefixes'] ?? (object) [],
         ])->values()->all();
+    }
+
+    /**
+     * Valeur en FCFA d'une unité de devise, pour les totaux de l'admin (toutes boutiques confondues).
+     * Même équivalence que min_order (environ 1 000 FCFA dans chaque devise) : GHS => 40, RWF => 0,43.
+     */
+    public static function xafRate(?string $currency): float
+    {
+        $currency = strtoupper((string) ($currency ?: 'XAF'));
+        foreach (config('payments.countries') as $c) {
+            if ($c['currency'] === $currency) {
+                return round(config('payments.min_order') / ($c['min_order'] ?? config('payments.min_order')), 6);
+            }
+        }
+
+        return 1.0;
+    }
+
+    /** Montant converti en FCFA (totaux et comparaisons entre boutiques de pays différents). */
+    public static function toXaf(float|int|string|null $amount, ?string $currency): float
+    {
+        return round((float) $amount * static::xafRate($currency), 2);
+    }
+
+    /**
+     * Expression SQL d'un montant converti en FCFA, à passer à sum() : Order::sum(Countries::sqlToXaf('total_client')).
+     * Colonnes internes uniquement (jamais de saisie utilisateur).
+     */
+    public static function sqlToXaf(string $column, string $currencyColumn = 'currency'): Expression
+    {
+        $cases = collect(config('payments.countries'))
+            ->mapWithKeys(fn ($c) => [$c['currency'] => static::xafRate($c['currency'])])
+            ->reject(fn ($rate) => $rate == 1.0)
+            ->map(fn ($rate, $currency) => "WHEN '{$currency}' THEN {$column} * {$rate}")
+            ->implode(' ');
+
+        return DB::raw($cases ? "CASE {$currencyColumn} {$cases} ELSE {$column} END" : $column);
     }
 
     /** Montant en unités mineures de la devise (ex. 10 GHS => 1000). */

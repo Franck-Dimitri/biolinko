@@ -20,7 +20,7 @@ export default function Index({ total = {}, thisMonth = {}, months = [], gateway
         <AuthenticatedLayout>
             <Head title="Revenus, Administration Biolinko" />
             <div className="space-y-6 pb-12">
-                <PageHeader title="Revenus Biolinko" sub="L’argent réellement encaissé par la plateforme, et ce qu’il en reste après les frais de l’agrégateur." />
+                <PageHeader title="Revenus Biolinko" sub="L’argent réellement encaissé par la plateforme, et ce qu’il en reste après les frais de l’agrégateur. Montants de tous les pays convertis en FCFA." />
 
                 <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
                     <motion.section {...reveal()} className="relative overflow-hidden rounded-3xl bg-[#141412] p-7 text-white">

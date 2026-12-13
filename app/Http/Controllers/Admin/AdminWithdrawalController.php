@@ -6,11 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Withdrawal;
 use App\Payments\Countries;
 use App\Payments\PaymentManager;
-use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,13 +26,13 @@ class AdminWithdrawalController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('phone_number', 'like', "%{$search}%")
-                  ->orWhere('payment_reference', 'like', "%{$search}%")
-                  ->orWhereHas('wallet.store', function ($sq) use ($search) {
-                      $sq->where('name', 'like', "%{$search}%");
-                  });
+                    ->orWhere('payment_reference', 'like', "%{$search}%")
+                    ->orWhereHas('wallet.store', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -45,9 +44,9 @@ class AdminWithdrawalController extends Controller
             'completed' => Withdrawal::where('status', 'completed')->count(),
             'rejected' => Withdrawal::where('status', 'rejected')->count(),
             'processing' => Withdrawal::where('status', 'processing')->count(),
-            'total_amount_paid' => (float) Withdrawal::where('status', 'completed')->sum('net_amount'),
-            'total_fees' => (float) Withdrawal::where('status', 'completed')->sum('fee'),
-            'total_amount_pending' => (float) Withdrawal::where('status', 'pending')->sum('amount'),
+            'total_amount_paid' => (float) Withdrawal::where('status', 'completed')->sum(Countries::sqlToXaf('net_amount')),
+            'total_fees' => (float) Withdrawal::where('status', 'completed')->sum(Countries::sqlToXaf('fee')),
+            'total_amount_pending' => (float) Withdrawal::where('status', 'pending')->sum(Countries::sqlToXaf('amount')),
         ];
 
         return Inertia::render('Admin/Withdrawals/Index', [
