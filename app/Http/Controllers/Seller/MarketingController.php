@@ -80,7 +80,7 @@ class MarketingController extends Controller
                 'short_description' => Product::where('store_id', $store->id)->where('is_active', true)
                     ->where(fn ($q) => $q->whereNull('description')->orWhereRaw('LENGTH(description) < 80'))->count(),
                 'missing_photo' => Product::where('store_id', $store->id)->where('is_active', true)->whereNull('image_url')
-                    ->where(fn ($q) => $q->whereNull('images')->orWhere('images', '[]'))->count(),
+                    ->where(fn ($q) => $q->whereNull('images')->orWhereRaw("CAST(images AS TEXT) = '[]'"))->count(), // colonne json : pas de « = » direct sous PostgreSQL
                 'reviews' => $store->reviews()->where('is_featured', true)->count(),
                 'published' => (bool) $store->is_published,
                 // Recherche locale (« pâtisserie à Douala ») et assistants IA : où, quand, quoi
