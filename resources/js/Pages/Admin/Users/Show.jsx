@@ -2,7 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Ban, Crown, ExternalLink, Eye, EyeOff, Mail, Package, Phone, ShieldCheck, ShoppingBag, Store, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, Ban, Crown, ExternalLink, Eye, EyeOff, LogIn, Mail, Package, Phone, ShieldCheck, ShoppingBag, Store, Trash2, Wallet } from 'lucide-react';
 import ModerationModal from '@/Components/Admin/ModerationModal';
 import { Badge, Button, Card, CardHeader, Empty, Field, OrderStatus, PageHeader, Stat, Table, Tabs, dateTime, fcfa, fieldClass, shortDate } from '@/Components/Dashboard/UI';
 import { storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
@@ -143,9 +143,12 @@ export default function Show({ vendor, stats = {}, reports = [], withdrawals = [
                         {vendor.is_banned && <Badge tone="danger">Banni</Badge>}
                         {vendor.role === 'admin' && <Badge tone="info"><ShieldCheck className="h-3.5 w-3.5" /> Admin</Badge>}
                     </span>}
-                    actions={vendor.role !== 'admin' && (vendor.is_banned
-                        ? <Button onClick={() => router.post(route('admin.users.toggleBan', vendor.id), {}, { preserveScroll: true })}>Réactiver le compte</Button>
-                        : <Button variant="danger" onClick={() => setModeration({ type: 'user', id: vendor.id, name: vendor.name, info: vendor.email })}><Ban className="h-4 w-4" /> Bannir</Button>)} />
+                    actions={vendor.role !== 'admin' && (<>
+                        <Button variant="dark" onClick={() => router.post(route('admin.users.impersonate', vendor.id))}><LogIn className="h-4 w-4" /> Se connecter à son espace</Button>
+                        {vendor.is_banned
+                            ? <Button onClick={() => router.post(route('admin.users.toggleBan', vendor.id), {}, { preserveScroll: true })}>Réactiver le compte</Button>
+                            : <Button variant="danger" onClick={() => setModeration({ type: 'user', id: vendor.id, name: vendor.name, info: vendor.email })}><Ban className="h-4 w-4" /> Bannir</Button>}
+                    </>)} />
 
                 {reports.some((r) => ['open', 'answered'].includes(r.status)) || reports.length >= 3 ? (
                     <div className="flex gap-3 rounded-2xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-4 text-[14px] text-[#141412]">

@@ -66,7 +66,7 @@ class HandleInertiaRequests extends Middleware
             ],
             // L'équipe configure la boutique de ce vendeur : bandeau de retour à l'administration
             'managing' => fn () => $request->hasSession() && $request->session()->has(ManagedAccount::SESSION_KEY)
-                ? ['name' => $request->user()?->name, 'store' => $request->user()?->store?->name] : null,
+                ? ['name' => $request->user()?->name, 'store' => $request->user()?->store?->name, 'mode' => ManagedAccount::mode($request), 'idle_minutes' => ManagedAccount::IDLE_MINUTES] : null,
             'appUrl' => $request->getSchemeAndHttpHost() ?: config('app.url'),
             // Prix des formules dans la devise du vendeur connecté (FCFA pour les visiteurs)
             'planPrices' => fn () => Countries::planPrices($request->user()?->store?->country ?: 'CM'),

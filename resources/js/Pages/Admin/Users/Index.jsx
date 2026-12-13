@@ -3,7 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { countryInfo, phonePlaceholder } from '@/phone';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Ban, ChevronRight, Crown, Plus, ShieldCheck, Store, UserCheck, Users } from 'lucide-react';
+import { Ban, ChevronRight, Crown, LogIn, Plus, ShieldCheck, Store, UserCheck, Users } from 'lucide-react';
 import SlugField, { slugify, useSlugCheck } from '@/Components/Store/SlugField';
 import ModerationModal from '@/Components/Admin/ModerationModal';
 import { Badge, Button, Card, Empty, Field, PageHeader, Pagination, SearchInput, Stat, SubPage, Table, Tabs, fcfa, fieldClass, shortDate } from '@/Components/Dashboard/UI';
@@ -136,6 +136,10 @@ export default function Index({ users, metrics = {}, filters = {}, businessTypes
                                     <td className="px-4 py-3.5 text-[#5F5E58]">{shortDate(u.created_at)}</td>
                                     <td className="px-4 py-3.5">
                                         <div className="flex items-center justify-end gap-2">
+                                            {u.role !== 'admin' && (
+                                                <button type="button" onClick={() => router.post(route('admin.users.impersonate', u.id))} title={`Se connecter à l’espace de ${u.name}`} aria-label={`Se connecter à l’espace de ${u.name}`}
+                                                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#8B8A83] hover:bg-[#F2F1EC] hover:text-[#141412]"><LogIn className="h-4 w-4" /></button>
+                                            )}
                                             {u.role !== 'admin' && (u.is_banned
                                                 ? <Button size="sm" onClick={() => unban(u)}>Réactiver</Button>
                                                 : <Button size="sm" variant="ghost" onClick={() => setBanTarget(u)}><Ban className="h-4 w-4" /> Bannir</Button>)}

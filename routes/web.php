@@ -103,6 +103,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->group(fu
     // Boutiques créées et configurées par l'équipe, puis remises au vendeur
     Route::post('/vendeurs/nouveau', [AdminManagedSellerController::class, 'store'])->name('admin.users.managed.store');
     Route::post('/users/{user}/configurer', [AdminManagedSellerController::class, 'configure'])->name('admin.users.configure');
+    Route::post('/users/{user}/connexion', [AdminManagedSellerController::class, 'impersonate'])->name('admin.users.impersonate');
     Route::post('/users/{user}/lien-acces', [AdminManagedSellerController::class, 'accessLink'])->name('admin.users.accessLink');
 
     // 4. Abonnements SaaS

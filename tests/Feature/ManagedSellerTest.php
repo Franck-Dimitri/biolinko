@@ -77,17 +77,69 @@ test('un nouveau lien annule l’ancien, et un lien modifié est refusé', funct
     $this->get(str_replace('signature=', 'signature=x', $new))->assertForbidden();
 });
 
-test('si le vendeur prend la main pendant la configuration, la session de l’équipe se ferme', function () {
+test('si le vendeur prend la main pendant la configuration, l’équipe revient à l’admin', function () {
     $seller = createManaged($this);
     $this->actingAs($this->admin)->post(route('admin.users.configure', $seller));
     ManagedAccount::markClaimed($seller);
 
-    $this->get(route('seller.dashboard'))->assertRedirect(route('login'));
-    $this->assertGuest();
+    $this->get(route('seller.dashboard'))->assertRedirect(route('admin.users.show', $seller));
+    $this->assertAuthenticatedAs($this->admin);
 });
 
 test('« mot de passe oublié » vaut prise en main', function () {
     $seller = createManaged($this);
     event(new PasswordReset($seller));
     expect($seller->fresh()->isManaged())->toBeFalse();
+});
+
+/* ------------------------------------------------------------------ Connexion à l'espace d'un vendeur */
+
+test('l’admin se connecte en un clic à l’espace de n’importe quel vendeur, puis revient', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $seller = User::factory()->create(['role' => 'seller']);
+    $seller->ensureStore('assist', 'Assist');
+
+    $this->actingAs($admin)->post(route('admin.users.impersonate', $seller))->assertRedirect(route('seller.dashboard'));
+    $this->assertAuthenticatedAs($seller);
+    $this->get(route('seller.smartlinks.index'))->assertInertia(fn ($page) => $page->where('managing.mode', 'support')->where('managing.store', 'Assist'));
+
+    // L'argent reste réservé au vendeur
+    $this->post(route('wallet.withdraw'), ['amount' => 1000])->assertSessionHas('error');
+
+    $this->post(route('managed.stop'))->assertRedirect(route('admin.users.show', $seller));
+    $this->assertAuthenticatedAs($admin);
+});
+
+test('après une heure sans activité, la session vendeur revient à l’admin', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $seller = User::factory()->create(['role' => 'seller']);
+    $seller->ensureStore('assist2', 'Assist 2');
+
+    $this->actingAs($admin)->post(route('admin.users.impersonate', $seller));
+    $this->travel(61)->minutes();
+
+    $this->get(route('seller.dashboard'))->assertRedirect(route('admin.users.show', $seller));
+    $this->assertAuthenticatedAs($admin);
+});
+
+test('se déconnecter depuis l’espace du vendeur ramène à l’admin', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $seller = User::factory()->create(['role' => 'seller']);
+    $seller->ensureStore('assist3', 'Assist 3');
+
+    $this->actingAs($admin)->post(route('admin.users.impersonate', $seller));
+    $this->post(route('logout'))->assertRedirect(route('admin.users.show', $seller));
+    $this->assertAuthenticatedAs($admin);
+});
+
+test('ni un vendeur ni un admin ne peuvent se connecter à la place d’un admin', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $other = User::factory()->create(['role' => 'admin']);
+    $seller = User::factory()->create(['role' => 'seller']);
+
+    $this->actingAs($admin)->post(route('admin.users.impersonate', $other))->assertSessionHas('error');
+    $this->assertAuthenticatedAs($admin);
+
+    $this->actingAs($seller)->post(route('admin.users.impersonate', $other))->assertRedirect();
+    $this->assertAuthenticatedAs($seller);
 });

@@ -11,7 +11,6 @@ use App\Support\PilotOffer;
 use App\Support\StoreSlug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -79,10 +78,19 @@ class AdminManagedSellerController extends Controller
             return back()->with('error', 'Ce vendeur a pris la main sur son compte : lui seul peut le modifier désormais.');
         }
 
-        $admin = $request->user();
-        Auth::login($user);
-        $request->session()->put(ManagedAccount::SESSION_KEY, $admin->id);
-        Log::info('Configuration d’une boutique gérée', ['admin_id' => $admin->id, 'user_id' => $user->id]);
+        ManagedAccount::enter($request, $request->user(), $user, 'configure');
+
+        return redirect()->route('seller.dashboard');
+    }
+
+    /** Connexion en un clic à l'espace d'un vendeur (assistance) ; retour à l'admin à tout moment. */
+    public function impersonate(Request $request, User $user): RedirectResponse
+    {
+        if ($user->isAdmin() || $user->id === $request->user()->id) {
+            return back()->with('error', 'On ne peut se connecter qu’à l’espace d’un vendeur.');
+        }
+
+        ManagedAccount::enter($request, $request->user(), $user, $user->isManaged() ? 'configure' : 'support');
 
         return redirect()->route('seller.dashboard');
     }

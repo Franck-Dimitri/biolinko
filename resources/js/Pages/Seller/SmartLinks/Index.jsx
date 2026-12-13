@@ -126,7 +126,7 @@ function LinkCard({ link, index, storeSlug }) {
     const remove = () => { if (confirm(`Supprimer le lien « ${link.title} » ?`)) router.delete(route('seller.smartlinks.destroy', link.id), { preserveScroll: true }); };
 
     return (
-        <motion.article {...reveal(Math.min(index, 8) * 0.03)} className="flex flex-col rounded-3xl border border-black/[0.06] bg-white p-5">
+        <motion.article {...reveal(Math.min(index, 8) * 0.03)} className="flex min-w-0 flex-col rounded-3xl border border-black/[0.06] bg-white p-5">
             <div className="flex items-start gap-4">
                 <div className="flex shrink-0 -space-x-4">
                     {(link.items || []).slice(0, 3).map((it, i) => (
@@ -199,7 +199,7 @@ export default function Index({ smartLinks = [], products = [], stats, maxActive
                 <Tabs id="links" value={tab} onChange={setTab} tabs={[['active', 'Actifs', active.length], ['inactive', 'Inactifs et expirés', inactive.length]]} />
 
                 {shown.length ? (
-                    <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{shown.map((l, i) => <LinkCard key={l.id} link={l} index={i} storeSlug={storeSlug} />)}</div>
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">{shown.map((l, i) => <LinkCard key={l.id} link={l} index={i} storeSlug={storeSlug} />)}</div>
                 ) : (
                     <Empty Icon={Link2} title={tab === 'active' ? 'Aucun lien actif' : 'Rien ici'}
                         text={products.length ? 'Créez un lien pour un produit ou un pack à prix réduit, puis partagez-le sur WhatsApp.' : 'Ajoutez d’abord des produits à votre catalogue.'}
