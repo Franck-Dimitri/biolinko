@@ -26,7 +26,7 @@
     <p style="{{ $p }}">Pour payer vous-même la prochaine fois, désactivez le prélèvement automatique depuis la page Abonnement.</p>
 @else
     <p style="{{ $p }}">Nous n’avons pas pu renouveler votre abonnement <strong>{{ $plan }}</strong> : votre solde disponible ({{ $money($balance) }}) ne couvre pas les {{ $money($amount) }} du mois.</p>
-    <p style="{{ $p }}">Nous réessaierons pendant {{ \App\Payments\SubscriptionRenewals::RETRY_DAYS }} jours. Pour garder vos avantages, renouvelez dès maintenant par Mobile Money.</p>
+    <p style="{{ $p }}">Nous réessaierons pendant {{ \App\Payments\Subscriptions\SubscriptionRenewals::RETRY_DAYS }} jours. Pour garder vos avantages, renouvelez dès maintenant par Mobile Money.</p>
 @endif
 
 @include('emails.partials.button', ['url' => route('seller.subscriptions.index'), 'label' => 'Gérer mon abonnement'])
