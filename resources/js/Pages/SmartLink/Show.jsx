@@ -110,6 +110,7 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                     <CheckoutForm subtotal={packPrice}
                         store={store}
                         allowPromo={false}
+                        autoFocusName={false}
                         endpoint={route('smartlink.checkout', smartLink.code)}
                         payload={{}}
                         summary={(x) => <OrderSummary items={items} subtotal={subtotal} discount={discount} fee={x.fee} total={x.total} delivery={x.delivery} balance={x.balance} />}

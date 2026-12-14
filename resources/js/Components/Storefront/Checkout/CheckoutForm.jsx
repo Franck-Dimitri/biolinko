@@ -78,7 +78,7 @@ const SLOTS = [['', 'Indifférent'], ['matin', 'Matin (8 h - 12 h)'], ['midi', '
 /**
  * `schedule` (produits sur commande) : { minHours, label } → le client choisit une date et un créneau.
  */
-export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = route('checkout.process'), summary, onPaid, disabled = false, allowPromo = true, schedule = null }) {
+export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = route('checkout.process'), summary, onPaid, disabled = false, allowPromo = true, schedule = null, autoFocusName = true }) {
     const { primary: primaryColor, onPrimary: primaryTextColor } = storeTheme(store);
     const zones = store?.delivery_zones || [];
     const hasZones = zones.length > 0;
@@ -324,7 +324,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label htmlFor="co-name" className={labelClass}>Nom complet</label>
-                                <input id="co-name" type="text" autoComplete="name" required autoFocus={!form.customer_name} placeholder="Ex. Awa Mbarga" value={form.customer_name} onChange={(e) => set('customer_name', e.target.value)} className={fieldClass} />
+                                <input id="co-name" type="text" autoComplete="name" required autoFocus={autoFocusName && !form.customer_name} placeholder="Ex. Awa Mbarga" value={form.customer_name} onChange={(e) => set('customer_name', e.target.value)} className={fieldClass} />
                             </div>
                             <div>
                                 <label htmlFor="co-whatsapp" className={labelClass}>Numéro WhatsApp</label>
@@ -469,7 +469,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                     </AnimatePresence>
 
                     {/* Paiement : barre collée en bas sur mobile, bouton dans le flux sur ordinateur */}
-                    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:color-mix(in_srgb,var(--bg,#FFFFFF)_95%,transparent)] p-4 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[color:var(--ln,rgba(0,0,0,0.08))] bg-[color:color-mix(in_srgb,var(--bg,#FFFFFF)_95%,transparent)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                         {notDelivered && (
                             <p className="mb-3 rounded-[var(--r,16px)] bg-red-50 p-3 text-center text-[14px] text-[#B91C1C]">
                                 {store.name} ne livre pas à {form.delivery_city}. Choisissez une des villes proposées.
@@ -494,11 +494,16 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                         <motion.button type="submit" disabled={submitting || disabled || belowMin || notDelivered} whileTap={{ scale: 0.98 }}
                             className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--rb,9999px)] text-[15px] font-semibold shadow-[0_12px_24px_-14px_rgba(43,38,32,0.5)] disabled:opacity-60"
                             style={{ backgroundColor: primaryColor, color: primaryTextColor }}>
-                            {submitting ? <RefreshCw className="h-5 w-5 animate-spin" /> : <Lock className="h-5 w-5" />} {payLabel}
+                            {submitting ? <RefreshCw className="h-5 w-5 shrink-0 animate-spin" /> : <Lock className="h-5 w-5 shrink-0" />}
+                            {submitting ? payLabel : <><span className="lg:hidden">Payer · {formatFcfa(total)}</span><span className="hidden lg:inline">{payLabel}</span></>}
                         </motion.button>
-                        <div className="mt-3 flex gap-2.5 rounded-[var(--r,16px)] bg-[#F0FDF4] p-3 text-[13px] text-[#15803D]">
-                            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                            <p><span className="font-medium">Paiement protégé par Biolinko.</span> La boutique n’est payée qu’une fois votre commande reçue. Un problème ? Signalez-le depuis votre suivi de commande.</p>
+                        <div className="mt-2 flex items-start justify-center gap-1.5 text-[12px] leading-snug text-[#15803D] lg:mt-3 lg:justify-start lg:gap-2.5 lg:rounded-[var(--r,16px)] lg:bg-[#F0FDF4] lg:p-3 lg:text-[13px]">
+                            <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 lg:mt-0.5 lg:h-4 lg:w-4" />
+                            <p className="line-clamp-2 lg:line-clamp-none">
+                                <span className="font-medium">Paiement protégé par Biolinko</span>
+                                <span className="lg:hidden"> : la boutique est payée après réception.</span>
+                                <span className="hidden lg:inline">. La boutique n’est payée qu’une fois votre commande reçue. Un problème ? Signalez-le depuis votre suivi de commande.</span>
+                            </p>
                         </div>
                     </div>
                 </div>
