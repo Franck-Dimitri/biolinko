@@ -441,17 +441,17 @@ function ProductCard({ product, store, onEdit, index }) {
     const copy = async () => { try { await navigator.clipboard.writeText(url); toast.success('Lien du produit copié'); } catch (e) { /* indisponible */ } setMenu(false); };
 
     return (
-        <motion.article {...reveal(Math.min(index, 10) * 0.03)} className={`group relative flex flex-col rounded-3xl border border-black/[0.06] bg-white ${menu ? 'z-20' : ''} ${product.is_active || product.example_of ? '' : 'opacity-70'}`}>
-            <button type="button" onClick={onEdit} className="relative aspect-[4/3] overflow-hidden rounded-t-3xl bg-[#F6F5F1]">
+        <motion.article {...reveal(Math.min(index, 10) * 0.03)} className={`group relative flex flex-row rounded-2xl sm:flex-col sm:rounded-3xl border border-black/[0.06] bg-white ${menu ? 'z-20' : ''} ${product.is_active || product.example_of ? '' : 'opacity-70'}`}>
+            <button type="button" onClick={onEdit} className="relative aspect-square w-24 shrink-0 self-start overflow-hidden rounded-l-2xl bg-[#F6F5F1] sm:aspect-[4/3] sm:w-auto sm:self-auto sm:rounded-l-none sm:rounded-t-3xl">
                 {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <Package className="m-auto h-8 w-8 text-[#8B8A83]" />}
-                <span className="absolute left-3 top-3 flex gap-1.5">
+                <span className="absolute left-1.5 top-1.5 flex flex-wrap gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
                     {product.example_of ? <Badge tone="warning">Exemple</Badge> : !product.is_active && <Badge>Masqué</Badge>}
                     {promo && <Badge tone="brand">−{Math.round((1 - product.promo_price / product.price_vendor) * 100)} %</Badge>}
                 </span>
             </button>
-            <div className="flex flex-1 flex-col p-4">
+            <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
                 <div className="flex items-start justify-between gap-2">
-                    <h3 className="line-clamp-2 text-[15px] font-medium text-[#141412]">{product.title}</h3>
+                    <h3 className="line-clamp-2 text-[14px] font-medium sm:text-[15px] text-[#141412]">{product.title}</h3>
                     <div className="relative shrink-0">
                         <button type="button" onClick={() => setMenu((v) => !v)} aria-label="Plus d’actions" className="flex h-8 w-8 items-center justify-center rounded-full text-[#5F5E58] hover:bg-black/5"><MoreHorizontal className="h-4 w-4" /></button>
                         <AnimatePresence>
@@ -467,18 +467,18 @@ function ProductCard({ product, store, onEdit, index }) {
                     </div>
                 </div>
                 <p className="mt-1 flex items-baseline gap-2">
-                    <span className="text-[16px] font-medium tabular-nums text-[#141412]">{fcfa(promo ? product.promo_price : product.price_vendor)}</span>
+                    <span className="text-[15px] font-medium tabular-nums sm:text-[16px] text-[#141412]">{fcfa(promo ? product.promo_price : product.price_vendor)}</span>
                     {promo && <span className="text-[13px] tabular-nums text-[#8B8A83] line-through">{Number(product.price_vendor).toLocaleString('fr-FR')}</span>}
                 </p>
-                <div className="mt-auto flex items-center justify-between pt-4 text-[13px]">
+                <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[12px] sm:pt-4 sm:text-[13px]">
                     <span className={low || product.example_of ? 'flex items-center gap-1 text-[#B45309]' : 'text-[#8B8A83]'}>
                         {product.example_of ? 'Exemple : modifiez-le puis rendez-le visible' : <>{low && <AlertTriangle className="h-3.5 w-3.5" />}{made ? 'Sur commande' : Number(product.stock) === 0 ? 'Épuisé' : `${product.stock} en stock`}</>}
                         {product.variants?.length ? ` · ${product.variants.length} variante${product.variants.length > 1 ? 's' : ''}` : ''}
                     </span>
-                    <Button size="sm" variant="ghost" onClick={onEdit}><Pencil className="h-4 w-4" /> Modifier</Button>
+                    <Button size="sm" variant="ghost" onClick={onEdit} aria-label="Modifier"><Pencil className="h-4 w-4" /><span className="hidden sm:inline">Modifier</span></Button>
                 </div>
                 {product.example_of && (
-                    <button type="button" onClick={remove} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-full border border-black/10 text-[13.5px] text-[#B91C1C] hover:border-red-200 hover:bg-red-50">
+                    <button type="button" onClick={remove} className="mt-2 flex h-9 items-center justify-center gap-2 rounded-full border border-black/10 text-[13px] sm:mt-3 sm:h-10 sm:text-[13.5px] text-[#B91C1C] hover:border-red-200 hover:bg-red-50">
                         <Trash2 className="h-4 w-4" /> Supprimer cet exemple
                     </button>
                 )}
@@ -548,7 +548,7 @@ export default function Index({ store, products = [], metrics, planLimits, templ
                 </div>
 
                 {shown.length ? (
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                         {shown.map((p, i) => <ProductCard key={p.id} product={p} store={store} index={i} onEdit={() => setEditing(p)} />)}
                     </div>
                 ) : (
