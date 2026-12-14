@@ -110,6 +110,15 @@ return [
     |
     */
 
+    /*
+    | Signature DKIM des mails sortants (clé privée hors dépôt, ex. storage/app/private/dkim.key).
+    */
+    'dkim' => [
+        'domain' => env('MAIL_DKIM_DOMAIN'),
+        'selector' => env('MAIL_DKIM_SELECTOR', 'biolinko'),
+        'key' => env('MAIL_DKIM_KEY', storage_path('app/private/dkim.key')),
+    ],
+
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
