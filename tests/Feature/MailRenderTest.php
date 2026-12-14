@@ -10,3 +10,11 @@ it('affiche le mail d’échec de renouvellement', function () {
 
     expect($html)->toContain('Nous réessaierons pendant');
 });
+
+it('donne un aperçu de partage propre à la page de connexion', function () {
+    $html = $this->get('/login')->assertOk()->getContent();
+
+    expect($html)->toContain('og:title" content="Connexion à votre espace Biolinko"')
+        ->toContain('name="description" content="Gérez votre boutique')
+        ->toContain('noindex');
+});

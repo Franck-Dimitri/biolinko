@@ -40,6 +40,28 @@
     @foreach ($meta['jsonld'] ?? [] as $schema)
         <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
     @endforeach
+@else
+    {{-- Pages sans fiche SEO (connexion, espace vendeur…) : un aperçu propre quand le lien est partagé sur WhatsApp --}}
+    @php
+        $shareTitle = match (true) {
+            request()->routeIs('login') => 'Connexion à votre espace Biolinko',
+            request()->routeIs('register') => 'Créez votre boutique sur Biolinko',
+            request()->routeIs('password.*') => 'Mot de passe Biolinko',
+            default => 'Biolinko',
+        };
+        $shareText = 'Gérez votre boutique en ligne : produits, commandes et paiements Mobile Money.';
+    @endphp
+    <meta name="description" content="{{ $shareText }}">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Biolinko">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ $shareTitle }}">
+    <meta property="og:description" content="{{ $shareText }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ \App\Support\Seo::url(\App\Support\Seo::DEFAULT_IMAGE) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $shareTitle }}">
+    <meta name="twitter:description" content="{{ $shareText }}">
 @endif
 @if (config('services.google.site_verification'))
     <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
