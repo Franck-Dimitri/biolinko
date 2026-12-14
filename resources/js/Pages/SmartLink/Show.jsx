@@ -49,12 +49,12 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
         <StorefrontLayout store={store}>
             <Head title={`${smartLink.title} | ${store.name}`} />
 
-            <div className="space-y-8">
+            <div className="min-w-0 space-y-8">
                 <a href={storeUrl(store.slug)} className="inline-flex items-center gap-1.5 text-sm text-[#5F5E58] hover:text-[#141412]">
                     <ArrowLeft className="h-4 w-4" /> Voir toute la boutique
                 </a>
 
-                <section className="grid items-center gap-6 rounded-xl p-5 sm:p-8 lg:grid-cols-2" style={{ backgroundColor: `${primaryColor}1f` }}>
+                <section className="grid grid-cols-1 items-center gap-6 rounded-xl p-4 sm:p-8 lg:grid-cols-2 [&>*]:min-w-0" style={{ backgroundColor: `${primaryColor}1f` }}>
                     <div className="space-y-3">
                         <div className="relative aspect-square overflow-hidden rounded-3xl bg-white">
                             <AnimatePresence mode="wait">
@@ -63,7 +63,7 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                                 </motion.div>
                             </AnimatePresence>
                             {active && (
-                                <span className="absolute bottom-3 left-3 rounded-xl bg-white/95 px-3 py-1.5 text-sm font-medium text-[#141412]">
+                                <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-xl bg-white/95 px-3 py-1.5 text-sm font-medium text-[#141412]">
                                     {active.quantity} × {active.title}
                                 </span>
                             )}
@@ -81,12 +81,12 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                     </div>
 
                     <div className="space-y-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1 text-sm font-medium text-[#141412]">
-                            <Tag className="h-4 w-4" /> Pack de {store.name}
+                        <span className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-white px-3 py-1 text-sm font-medium text-[#141412]">
+                            <Tag className="h-4 w-4 shrink-0" /> <span className="truncate">Pack de {store.name}</span>
                         </span>
-                        <h1 className="break-words text-3xl font-medium leading-tight tracking-[-0.03em] text-[#141412] sm:text-4xl">{smartLink.title}</h1>
+                        <h1 className="break-words text-2xl font-medium leading-tight tracking-[-0.03em] text-[#141412] sm:text-4xl">{smartLink.title}</h1>
                         <div className="flex flex-wrap items-baseline gap-3">
-                            <span className="text-3xl font-bold tabular-nums text-[#141412]">{formatFcfa(packPrice)}</span>
+                            <span className="text-2xl font-bold tabular-nums text-[#141412] sm:text-3xl">{formatFcfa(packPrice)}</span>
                             {discount > 0 && (
                                 <>
                                     <span className="text-lg text-[#5F5E58] line-through tabular-nums">{formatFcfa(subtotal)}</span>
@@ -96,7 +96,7 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                         </div>
                         <ul className="space-y-1.5 text-[15px] text-[#141412]">
                             {items.map((it, i) => (
-                                <li key={i} className="flex justify-between gap-3 border-b border-[#141412]/10 pb-1.5">
+                                <li key={i} className="flex min-w-0 justify-between gap-3 border-b border-[#141412]/10 pb-1.5">
                                     <span className="min-w-0 truncate">{it.quantity} × {it.title}</span>
                                     <span className="shrink-0 tabular-nums text-[#5F5E58]">{formatFcfa(it.price_display * it.quantity)}</span>
                                 </li>
@@ -105,7 +105,7 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                     </div>
                 </section>
 
-                <div>
+                <div className="min-w-0">
                     <h2 className="mb-4 text-2xl font-medium tracking-[-0.03em] text-[#141412]">Commander ce pack</h2>
                     <CheckoutForm subtotal={packPrice}
                         store={store}

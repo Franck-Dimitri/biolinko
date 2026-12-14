@@ -287,7 +287,7 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
 
     return (
         <>
-            <form onSubmit={submit} noValidate className="grid items-start gap-6 pb-28 lg:grid-cols-12 lg:gap-6 lg:pb-0">
+            <form onSubmit={submit} noValidate className="grid grid-cols-1 items-start gap-6 pb-28 lg:grid-cols-12 lg:gap-6 lg:pb-0 [&>*]:min-w-0">
                 {summary && (
                     <div className="lg:order-2 lg:col-span-5 lg:sticky lg:top-24">
                         {/* Mobile : récapitulatif replié pour garder le formulaire en vue */}
