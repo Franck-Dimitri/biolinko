@@ -57,13 +57,14 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
     const cart = useCart(store.id);
 
     const madeToOrder = product.fulfillment === 'made_to_order';
-    const soldOut = !madeToOrder && Number(product.stock) <= 0;
-    const maxQ = madeToOrder ? (product.daily_capacity || 99) : Number(product.stock);
+    const toConfirm = product.fulfillment === 'to_confirm';
+    const soldOut = !madeToOrder && !toConfirm && Number(product.stock) <= 0;
+    const maxQ = toConfirm ? 99 : madeToOrder ? (product.daily_capacity || 99) : Number(product.stock);
     const minQ = product.min_order_quantity || 1;
     const isPromo = product.promo_active;
     const fields = (product.custom_fields || []).filter((f) => f.label);
     const [answers, setAnswers] = useState({});
-    const cta = madeToOrder ? (store.template?.cta === 'Réserver' ? 'Réserver' : 'Commander') : 'Acheter maintenant';
+    const cta = madeToOrder ? (store.template?.cta === 'Réserver' ? 'Réserver' : 'Commander') : toConfirm ? 'Demander si disponible' : 'Acheter maintenant';
 
     const handleAddToCart = (goToCart = false) => {
         // Précisions obligatoires (nombre de parts, mensurations…) avant d'ajouter au panier
@@ -171,7 +172,9 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
                                     {rating?.count > 0 && (
                                         <a href="#avis" className="flex items-center gap-1 text-[color:var(--ink,#141412)] hover:underline"><Star className="h-4 w-4 fill-[#F5B800] text-[#F5B800]" /> {String(rating.avg).replace('.', ',')} ({rating.count} avis)</a>
                                     )}
-                                    {madeToOrder ? (
+                                    {toConfirm ? (
+                                        <span className="text-[color:var(--mu,#5F5E58)]">Disponibilité confirmée avant tout paiement</span>
+                                    ) : madeToOrder ? (
                                         <span className="flex items-center gap-1 text-[color:var(--ink,#141412)]"><Clock className="h-4 w-4" /> {product.duration_minutes ? `Durée : ${durationLabel(product.duration_minutes)}` : `Sur commande${product.lead_time_hours > 0 ? ` · prêt en ${leadTimeLabel(product.lead_time_hours)}` : ''}`}</span>
                                     ) : soldOut ? (
                                         <span className="text-[#B91C1C]">Épuisé</span>
@@ -361,7 +364,7 @@ export default function ProductSlugShow({ store: savedStore, product, isPreview 
                     <ShoppingBag className="h-5 w-5" />
                 </button>
                 <button type="button" disabled={soldOut} onClick={() => handleAddToCart(true)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--rb,9999px)] text-sm font-semibold disabled:opacity-50 min-w-0 px-2" style={{ backgroundColor: primaryColor, color: primaryTextColor }}>
-                    <span className="truncate">{soldOut ? 'Épuisé' : `${madeToOrder ? cta : 'Acheter'} • ${formatFcfa(unitPrice * quantity)}`}</span>
+                    <span className="truncate">{soldOut ? 'Épuisé' : `${madeToOrder ? cta : toConfirm ? 'Demander' : 'Acheter'} • ${formatFcfa(unitPrice * quantity)}`}</span>
                 </button>
             </motion.div>
         </StorefrontLayout>

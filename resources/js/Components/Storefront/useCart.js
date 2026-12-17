@@ -133,6 +133,7 @@ export default function useCart(storeId) {
                 quantity: qty,
                 customizations: custom,
                 made_to_order: product.fulfillment === 'made_to_order',
+                to_confirm: product.fulfillment === 'to_confirm',
                 lead_time_hours: product.lead_time_hours || 0,
             });
         }

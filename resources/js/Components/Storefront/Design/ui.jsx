@@ -95,9 +95,10 @@ export function ProductTile({ p, ctx, ar = '4/5', eager = false }) {
     const url = productUrl(ctx.store.slug, p.slug);
     const { price, old, from } = priceOf(p);
     const madeToOrder = p.fulfillment === 'made_to_order';
-    const soldOut = !madeToOrder && p.stock !== undefined && p.stock !== null && Number(p.stock) <= 0;
+    const toConfirm = p.fulfillment === 'to_confirm';
+    const soldOut = !madeToOrder && !toConfirm && p.stock !== undefined && p.stock !== null && Number(p.stock) <= 0;
     const discount = old ? Math.round(((old - price) / old) * 100) : 0;
-    const tag = soldOut ? 'Épuisé' : discount > 0 ? `−${discount} %` : madeToOrder ? 'Sur commande' : null;
+    const tag = soldOut ? 'Épuisé' : discount > 0 ? `−${discount} %` : madeToOrder ? 'Sur commande' : toConfirm ? 'Sur demande' : null;
     return (
         <article className={`pc ${soldOut ? 'out' : ''}`}>
             <div className="pcw">

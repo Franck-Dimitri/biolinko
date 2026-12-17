@@ -78,7 +78,7 @@ const SLOTS = [['', 'Indifférent'], ['matin', 'Matin (8 h - 12 h)'], ['midi', '
 /**
  * `schedule` (produits sur commande) : { minHours, label } → le client choisit une date et un créneau.
  */
-export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = route('checkout.process'), summary, onPaid, disabled = false, allowPromo = true, schedule = null, autoFocusName = true }) {
+export default function CheckoutForm({ askFirst = false, store, subtotal = 0, payload, endpoint = route('checkout.process'), summary, onPaid, disabled = false, allowPromo = true, schedule = null, autoFocusName = true }) {
     const { primary: primaryColor, onPrimary: primaryTextColor } = storeTheme(store);
     const zones = store?.delivery_zones || [];
     const hasZones = zones.length > 0;
@@ -491,11 +491,16 @@ export default function CheckoutForm({ store, subtotal = 0, payload, endpoint = 
                                 </span>
                             </label>
                         )}
+                        {askFirst && (
+                            <p className="mb-2.5 text-center text-[13px] leading-snug text-[color:var(--mu,#5F5E58)] lg:text-left">
+                                <strong className="font-medium text-[color:var(--ink,#141412)]">Vous ne payez rien maintenant.</strong> {store.name} vérifie, puis vous payez {formatFcfa(total)}.
+                            </p>
+                        )}
                         <motion.button type="submit" disabled={submitting || disabled || belowMin || notDelivered} whileTap={{ scale: 0.98 }}
                             className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--rb,9999px)] text-[15px] font-semibold shadow-[0_12px_24px_-14px_rgba(43,38,32,0.5)] disabled:opacity-60"
                             style={{ backgroundColor: primaryColor, color: primaryTextColor }}>
                             {submitting ? <RefreshCw className="h-5 w-5 shrink-0 animate-spin" /> : <Lock className="h-5 w-5 shrink-0" />}
-                            {submitting ? payLabel : <><span className="lg:hidden">Payer · {formatFcfa(total)}</span><span className="hidden lg:inline">{payLabel}</span></>}
+                            {submitting ? (askFirst ? 'Envoi de la demande…' : payLabel) : askFirst ? 'Demander si c’est disponible' : <><span className="lg:hidden">Payer · {formatFcfa(total)}</span><span className="hidden lg:inline">{payLabel}</span></>}
                         </motion.button>
                         <div className="mt-2 flex items-start justify-center gap-1.5 text-[12px] leading-snug text-[#15803D] lg:mt-3 lg:justify-start lg:gap-2.5 lg:rounded-[var(--r,16px)] lg:bg-[#F0FDF4] lg:p-3 lg:text-[13px]">
                             <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 lg:mt-0.5 lg:h-4 lg:w-4" />

@@ -45,7 +45,8 @@ export default function ProductCard({ product, storeSlug, primaryColor, primaryT
     const price = Math.ceil(isPromo ? Number(product.promo_price) : Number(product.price_vendor));
     const discount = isPromo ? Math.round(((product.price_vendor - product.promo_price) / product.price_vendor) * 100) : 0;
     const madeToOrder = product.fulfillment === 'made_to_order';
-    const soldOut = !madeToOrder && product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0;
+    const toConfirm = product.fulfillment === 'to_confirm';
+    const soldOut = !madeToOrder && !toConfirm && product.stock !== undefined && product.stock !== null && Number(product.stock) <= 0;
 
     return (
         <motion.article

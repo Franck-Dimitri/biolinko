@@ -10,7 +10,7 @@ import CheckoutForm from '@/Components/Storefront/Checkout/CheckoutForm';
 import OrderSummary from '@/Components/Storefront/Checkout/OrderSummary';
 import { storeUrl } from '@/Components/Storefront/storeUrl';
 
-export default function SmartLinkShow({ smartLink, store, isValid }) {
+export default function SmartLinkShow({ smartLink, store, isValid, needsConfirmation = false }) {
     const primaryColor = store?.theme_color || '#FFCC00';
     const primaryTextColor = contrastColor(primaryColor);
     const [imageIndex, setImageIndex] = useState(0);
@@ -110,6 +110,7 @@ export default function SmartLinkShow({ smartLink, store, isValid }) {
                     <CheckoutForm subtotal={packPrice}
                         store={store}
                         allowPromo={false}
+                        askFirst={needsConfirmation}
                         autoFocusName={false}
                         endpoint={route('smartlink.checkout', smartLink.code)}
                         payload={{}}

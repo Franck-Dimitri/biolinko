@@ -169,10 +169,20 @@ export default function Show({ order, store, canReport = false, reportReasons = 
     };
 
     const cancelled = order.status === 'cancelled' || order.payment_status === 'failed';
-    const awaitingPayment = !cancelled && stepIndex(order) < 0;
+    // Demande de disponibilité : en attente de la boutique, confirmée (à payer), refusée ou expirée
+    const asked = order.availability === 'requested' && !cancelled;
+    const closedAsk = cancelled && ['refused', 'expired'].includes(order.availability);
+    const awaitingPayment = !cancelled && !asked && stepIndex(order) < 0;
     // Paiement échoué mais commande encore récupérable (relance du vendeur) : le client peut réessayer
     const retryable = cancelled && canPay;
     const current = stepIndex(order);
+
+    // Réponse de la boutique attendue : la page se rafraîchit seule
+    useEffect(() => {
+        if (!asked) return undefined;
+        const poll = setInterval(() => { if (!document.hidden) router.reload({ only: ['order', 'canPay'] }); }, 20000);
+        return () => clearInterval(poll);
+    }, [asked]);
 
     // Paiement en attente : on interroge l'opérateur puis on recharge la page dès qu'il est confirmé.
     useEffect(() => {
@@ -212,7 +222,13 @@ export default function Show({ order, store, canReport = false, reportReasons = 
         )}`
         : null;
 
-    const header = retryable
+    const header = asked
+        ? { icon: Clock, tone: 'bg-[#FFF8D6] text-[color:var(--ink,#141412)]', title: 'Demande envoyée', sub: `${store.name} vérifie la disponibilité. Vous n’avez rien payé : cette page se met à jour toute seule.` }
+        : closedAsk
+        ? { icon: AlertCircle, tone: 'bg-[color:var(--sf,#F6F5F1)] text-[color:var(--ink,#141412)]', title: order.availability === 'refused' ? 'Pas disponible pour le moment' : 'Demande expirée', sub: 'Vous n’avez rien payé. Découvrez les autres articles de la boutique.' }
+        : order.availability === 'confirmed' && awaitingPayment
+        ? { icon: Check, tone: 'bg-green-50 text-[#15803D]', title: 'C’est disponible !', sub: `Payez avant le ${new Date(order.availability_until).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} pour réserver.` }
+        : retryable
         ? { icon: Smartphone, tone: 'bg-[#FFF8D6] text-[color:var(--ink,#141412)]', title: 'Votre commande vous attend', sub: 'Le paiement précédent n’a pas abouti. Vous pouvez le relancer maintenant.' }
         : cancelled
         ? { icon: AlertCircle, tone: 'bg-red-50 text-[#B91C1C]', title: 'Paiement non abouti', sub: "Votre commande n'a pas été payée. Vous pouvez la refaire depuis la boutique." }
@@ -266,7 +282,7 @@ export default function Show({ order, store, canReport = false, reportReasons = 
                         </div>
                     )}
 
-                    {!cancelled && (
+                    {!cancelled && !asked && (
                         <ol className="grid grid-cols-4 gap-1" aria-label="Avancement de la commande">
                             {STEPS.map((step, i) => {
                                 const done = i < current || (i === current && i === 3);

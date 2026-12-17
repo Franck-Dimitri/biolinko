@@ -12,7 +12,7 @@ export function pickSuggestions(products, cartItems, limit = 3) {
     const cats = new Set(products.filter((p) => inCart.has(p.id)).map((p) => p.category).filter(Boolean));
     return products
         .filter((p) => !inCart.has(p.id))
-        .filter((p) => p.fulfillment === 'made_to_order' || Number(p.stock) > 0)
+        .filter((p) => p.fulfillment === 'made_to_order' || p.fulfillment === 'to_confirm' || Number(p.stock) > 0)
         .filter((p) => !(p.custom_fields || []).some((f) => f.label && f.required))
         .map((p) => ({ p, rank: (cats.has(p.category) ? 0 : 1) * 1e9 + unitPrice(p) }))
         .sort((a, b) => a.rank - b.rank)

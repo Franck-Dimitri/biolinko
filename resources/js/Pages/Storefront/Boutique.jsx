@@ -191,6 +191,7 @@ export default function Boutique({ store: savedStore, products = [], activeSmart
                                         minHours: Math.max(0, ...cart.items.filter((it) => it.made_to_order).map((it) => it.lead_time_hours || 0)),
                                         label: store.template?.date_label || 'Date de livraison ou de retrait souhaitée',
                                     } : null}
+                                    askFirst={cart.items.some((it) => it.to_confirm)}
                                     onPaid={cart.clear}
                                     disabled={isPreview}
                                     summary={(x) => <OrderSummary items={cart.items} subtotal={cart.subtotal} fee={x.fee} total={x.total} promo={x.promo} delivery={x.delivery} balance={x.balance} onQuantity={cart.setQuantity} onRemove={cart.remove} />}
