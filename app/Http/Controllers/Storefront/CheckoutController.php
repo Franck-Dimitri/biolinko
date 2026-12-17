@@ -259,7 +259,7 @@ class CheckoutController extends Controller
             }
 
             // Stock Check Enforcement
-            if (! $product->isMadeToOrder() && $product->stock <= 0) {
+            if ($product->tracksStock() && $product->stock <= 0) {
                 $errMsg = "Désolé, le produit '{$product->title}' est actuellement en rupture de stock (Stock Épuisé).";
                 if ($request->wantsJson() || $request->header('X-Inertia')) {
                     return response()->json(['error' => $errMsg], 422);
@@ -268,7 +268,7 @@ class CheckoutController extends Controller
                 return back()->withErrors(['product_id' => $errMsg]);
             }
 
-            if (! $product->isMadeToOrder() && $quantity > $product->stock) {
+            if ($product->tracksStock() && $quantity > $product->stock) {
                 $errMsg = "Désolé, il ne reste que {$product->stock} article(s) disponible(s) en stock pour '{$product->title}'.";
                 if ($request->wantsJson() || $request->header('X-Inertia')) {
                     return response()->json(['error' => $errMsg], 422);
@@ -277,7 +277,7 @@ class CheckoutController extends Controller
                 return back()->withErrors(['quantity' => $errMsg]);
             }
 
-            if ($variant && $variant->stock_quantity !== null && $quantity > (int) $variant->stock_quantity) {
+            if ($variant && ! $product->needsConfirmation() && $variant->stock_quantity !== null && $quantity > (int) $variant->stock_quantity) {
                 $errMsg = "Il ne reste que {$variant->stock_quantity} article(s) pour cette option de '{$product->title}'.";
                 if ($request->wantsJson() || $request->header('X-Inertia')) {
                     return response()->json(['error' => $errMsg], 422);
@@ -458,6 +458,16 @@ class CheckoutController extends Controller
             $this->whatsappService->notifyOrderPlaced($order);
         } catch (\Exception $e) {
             Log::warning('WhatsApp notifyOrderPlaced failed', ['order_id' => $order->id, 'err' => $e->getMessage()]);
+        }
+
+        // Article à vérifier chez le fournisseur : rien à payer avant la réponse du vendeur
+        if ($order->requestAvailability()) {
+            return response()->json([
+                'success' => true,
+                'availability_requested' => true,
+                'tracking_code' => $order->tracking_code,
+                'payment_url' => StoreUrl::track($order),
+            ]);
         }
 
         // Page de paiement Biolinko : le client y choisit son moyen de paiement et son numéro

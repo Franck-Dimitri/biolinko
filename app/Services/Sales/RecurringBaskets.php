@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Payments\Countries;
 use App\Services\Whatsapp\WhatsappGatewayService;
 use App\Support\OpeningHours;
+use App\Support\TemplateStats;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -91,7 +92,7 @@ class RecurringBaskets
         foreach ($basket->items as $item) {
             $product = Product::where('store_id', $store->id)->where('is_active', true)->find($item['product_id']);
             $variant = $item['variant_id'] ? ProductVariant::where('product_id', $product?->id)->find($item['variant_id']) : null;
-            if (! $product || (! $product->isMadeToOrder() && $product->stock < $item['quantity'])) {
+            if (! $product || ($product->tracksStock() && $product->stock < $item['quantity'])) {
                 continue;
             }
             $unit = $variant && (float) $variant->price > 0 ? (float) $variant->price : ($product->promoActive() ? (float) $product->promo_price : (float) $product->price_vendor);
@@ -110,7 +111,7 @@ class RecurringBaskets
         $fee = Order::clientFee($vendor);
         $order = Order::create([
             'store_id' => $store->id, 'customer_id' => $basket->customer_id, 'recurring_basket_id' => $basket->id,
-            'design_template' => \App\Support\TemplateStats::templateOf($store),
+            'design_template' => TemplateStats::templateOf($store),
             'customer_name' => $basket->customer_name, 'customer_phone' => $basket->customer_phone, 'customer_whatsapp' => $basket->customer_whatsapp,
             'customer_email' => $basket->customer_email, 'city' => $basket->city, 'address_details' => $basket->address_details,
             'desired_date' => $delivery->toDateString(), 'desired_slot' => $basket->desired_slot,
@@ -125,6 +126,8 @@ class RecurringBaskets
                 'quantity' => $l['quantity'], 'unit_price_vendor' => $l['unit'], 'total_price_vendor' => $l['unit'] * $l['quantity'],
             ]);
         }
+
+        $order->requestAvailability();
 
         try {
             app(WhatsappGatewayService::class)->notifyRecurringBasket($order);

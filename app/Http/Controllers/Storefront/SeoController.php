@@ -244,7 +244,7 @@ class SeoController extends Controller
         $out = [...$out, '', '## Produits', ''];
         foreach ($store->products as $p) {
             $price = (float) ($p->promoActive() ? $p->promo_price : $p->price_vendor);
-            $state = $p->fulfillment === 'made_to_order' ? 'sur commande' : ((int) $p->stock > 0 ? 'en stock' : 'épuisé');
+            $state = $p->needsConfirmation() ? 'disponibilité confirmée avant paiement' : ($p->isMadeToOrder() ? 'sur commande' : ((int) $p->stock > 0 ? 'en stock' : 'épuisé'));
             $desc = Seo::text($p->description, 140);
             $out[] = "- [{$p->title}](".StoreUrl::product($store, $p->slug).') : '.Seo::money($price, $store->currency).($p->promoActive() ? ' (promotion)' : '')." · {$state}".($desc ? " · {$desc}" : '');
         }

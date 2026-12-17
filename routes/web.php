@@ -41,8 +41,8 @@ use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\SiteController;
-use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\StoreAppController;
+use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Storefront\TemplateGalleryController;
 use App\Http\Controllers\Webhooks\HrSkillsPayWebhookController;
 use App\Http\Controllers\Webhooks\MercyPayWebhookController;
@@ -183,6 +183,7 @@ Route::middleware(['auth', 'verified', 'role:seller'])->prefix('seller')->group(
     // Orders Management
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/export', [SalesReportController::class, 'export'])->middleware('plan:business')->name('orders.export');
+    Route::patch('/orders/{order}/disponibilite', [OrderController::class, 'answerAvailability'])->name('orders.availability');
     Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
     Route::post('/orders/{order}/refund', [OrderController::class, 'refund'])->middleware('throttle:10,1')->name('orders.refund');
     Route::post('/orders/{order}/report/respond', [OrderController::class, 'respondToReport'])->name('orders.report.respond');
@@ -192,11 +193,11 @@ Route::middleware(['auth', 'verified', 'role:seller'])->prefix('seller')->group(
     Route::post('/wallet/withdraw', [WalletController::class, 'requestWithdrawal'])->name('wallet.withdraw');
     Route::post('/wallet/payout-account', [WalletController::class, 'savePayoutAccount'])->middleware('throttle:6,1')->name('wallet.payout.save');
     Route::delete('/wallet/payout-account/pending', [WalletController::class, 'cancelPendingPayout'])->name('wallet.payout.cancel');
-    Route::get('/verification', [VerificationController::class, 'index'])->name('seller.verification.index');
     // Notifications de l'application (cet appareil)
     Route::post('/notifications', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('seller.push.store');
     Route::delete('/notifications', [PushSubscriptionController::class, 'destroy'])->name('seller.push.destroy');
     Route::post('/notifications/essai', [PushSubscriptionController::class, 'test'])->middleware('throttle:5,1')->name('seller.push.test');
+    Route::get('/verification', [VerificationController::class, 'index'])->name('seller.verification.index');
     Route::post('/verification', [VerificationController::class, 'store'])->middleware('throttle:6,1')->name('seller.verification.store');
 
     // Invoices Management
@@ -315,15 +316,15 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/sitemap-pages.xml', [SeoController::class, 'pagesSitemap'])->name('seo.sitemap.pages');
 Route::get('/sitemap-boutiques.xml', [SeoController::class, 'storesSitemap'])->name('seo.sitemap.stores');
+// Boutique installable (sous-domaine de la boutique)
+Route::get('/app.json', [StoreAppController::class, 'manifest'])->name('storefront.app.manifest');
+Route::get('/app-icone-{size}.png', [StoreAppController::class, 'icon'])->whereNumber('size')->name('storefront.app.icon');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 Route::get('/indexnow-{key}.txt', [SeoController::class, 'indexNowKey'])->where('key', '[a-zA-Z0-9-]{8,128}')->name('seo.indexnow');
 
 // Pages d'information du site public
 Route::controller(SiteController::class)->group(function () {
     Route::get('/a-propos', 'about')->name('site.about');
-// Boutique installable (sous-domaine de la boutique)
-Route::get('/app.json', [StoreAppController::class, 'manifest'])->name('storefront.app.manifest');
-Route::get('/app-icone-{size}.png', [StoreAppController::class, 'icon'])->whereNumber('size')->name('storefront.app.icon');
     Route::get('/contact', 'contact')->name('site.contact');
     Route::get('/paiement-et-securite', 'security')->name('site.security');
     Route::get('/aide', 'help')->name('site.help');

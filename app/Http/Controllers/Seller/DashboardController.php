@@ -92,7 +92,7 @@ class DashboardController extends Controller
         $conversionRate = $totalViews > 0 ? round(($totalSmartSales / $totalViews) * 100, 1) : 0;
 
         // Pending Orders Followups Count
-        $pendingFollowupsCount = $store->orders()->where('status', 'pending')->count();
+        $pendingFollowupsCount = $store->orders()->where('status', 'pending')->where(fn ($q) => $q->whereNull('availability')->orWhere('availability', 'confirmed'))->count();
 
         // Onboarding Completion Score (4 key activation steps)
         $checklist = [
@@ -106,6 +106,7 @@ class DashboardController extends Controller
         $completionPercentage = round(($completedCount / count($checklist)) * 100);
 
         return Inertia::render('Dashboard', [
+            'toConfirmCount' => $store->orders()->where('status', 'pending')->where('availability', 'requested')->count(),
             'upgradeHint' => $request->user()->upgradeSavings(),
             'traffic' => TrafficStats::summary($store->id, 30),
             'pilot' => PilotOffer::progress($request->user()),

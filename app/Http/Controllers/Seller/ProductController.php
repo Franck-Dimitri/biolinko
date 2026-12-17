@@ -29,7 +29,7 @@ class ProductController extends Controller
             return (float) $p->price_vendor * (int) $p->stock;
         });
         // Les produits sur commande n'ont pas de stock
-        $lowStockCount = $products->filter(fn ($p) => ! $p->example_of && $p->fulfillment !== 'made_to_order' && (int) $p->stock <= 3)->count();
+        $lowStockCount = $products->filter(fn ($p) => ! $p->example_of && $p->tracksStock() && (int) $p->stock <= 3)->count();
 
         $topProduct = $products->sortByDesc('stock')->first();
 
@@ -397,7 +397,7 @@ class ProductController extends Controller
     private function fulfillmentData(Request $request): array
     {
         $v = $request->validate([
-            'fulfillment' => ['nullable', 'in:stock,made_to_order'],
+            'fulfillment' => ['nullable', 'in:stock,made_to_order,to_confirm'],
             'lead_time_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'daily_capacity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'custom_fields' => ['nullable', 'array', 'max:5'],
@@ -442,7 +442,7 @@ class ProductController extends Controller
         })->filter(fn ($f) => $f['type'] !== 'select' || count($f['options']) >= 2)->values()->all();
 
         return [
-            'fulfillment' => $madeToOrder ? 'made_to_order' : 'stock',
+            'fulfillment' => $v['fulfillment'] ?? 'stock',
             'lead_time_hours' => $madeToOrder ? (int) ($v['lead_time_hours'] ?? 0) : null,
             'daily_capacity' => $madeToOrder ? ($v['daily_capacity'] ?? null) : null,
             'custom_fields' => $fields ?: null,

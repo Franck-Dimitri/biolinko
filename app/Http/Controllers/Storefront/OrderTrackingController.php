@@ -14,6 +14,7 @@ use App\Payments\PaymentException;
 use App\Services\Sales\OrderAddons;
 use App\Services\Sales\OrderInvoiceService;
 use App\Services\Whatsapp\WhatsappGatewayService;
+use App\Support\Push;
 use App\Support\StoreUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -152,6 +153,9 @@ class OrderTrackingController extends Controller
             $order->update(['customer_email' => $validated['email']]);
         }
 
+        if ($order->availability === 'requested') {
+            return response()->json(['error' => 'La boutique vérifie encore la disponibilité. Vous pourrez payer après sa réponse.'], 422);
+        }
         if (! $order->isRecoverable()) {
             return response()->json(['error' => 'Cette commande ne peut plus être payée. Refaites-la depuis la boutique.'], 422);
         }
@@ -167,7 +171,7 @@ class OrderTrackingController extends Controller
             return response()->json(['error' => 'Cette boutique n’accepte pas de paiement pour le moment.'], 422);
         }
         foreach ($order->items as $item) {
-            if ($item->product && ! $item->product->isMadeToOrder() && $item->product->stock < $item->quantity) {
+            if ($item->product && $item->product->tracksStock() && $item->product->stock < $item->quantity) {
                 return response()->json(['error' => "« {$item->product_title} » n’est plus disponible en quantité suffisante."], 422);
             }
         }
@@ -230,6 +234,8 @@ class OrderTrackingController extends Controller
         } catch (\Throwable $e) {
             Log::warning('notifyOrderReported failed', ['order_id' => $order->id, 'err' => $e->getMessage()]);
         }
+
+        Push::problemReported($order);
 
         return back()->with('success', 'Votre signalement a été envoyé à la boutique, qui va vous contacter.');
     }

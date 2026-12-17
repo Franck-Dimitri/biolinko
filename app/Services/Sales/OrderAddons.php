@@ -64,6 +64,9 @@ class OrderAddons
         if (collect($product->customFields())->contains(fn ($f) => ! empty($f['required']))) {
             return "« {$product->title} » demande des précisions : commandez-le depuis la boutique.";
         }
+        if ($product->needsConfirmation()) {
+            return "« {$product->title} » doit être confirmé par la boutique : commandez-le depuis le catalogue.";
+        }
         if ($product->isMadeToOrder()) {
             // Préparé à temps pour partir avec la commande : la date souhaitée doit laisser le délai de préparation
             $lead = (int) $product->lead_time_hours;

@@ -244,6 +244,7 @@ class SmartLinkController extends Controller
             'smartLink' => $smartLink,
             'store' => $smartLink->store->forPublic(),
             'isValid' => $isValid,
+            'needsConfirmation' => Product::whereIn('id', collect($smartLink->items)->pluck('product_id'))->where('fulfillment', 'to_confirm')->exists(),
         ])->withViewData(['meta' => $meta]);
     }
 

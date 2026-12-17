@@ -30,6 +30,7 @@ class RemindUnpaidOrders extends Command
         Order::with('store.user')
             ->where('payment_status', 'pending')
             ->where('status', 'pending')
+            ->where(fn ($q) => $q->whereNull('availability')->orWhere('availability', 'confirmed'))
             ->whereNull('payment_reminded_at')
             ->where(fn ($q) => $q->where('is_manual', false)->orWhereNull('is_manual'))
             ->whereBetween('created_at', [now()->subHours(20), now()->subMinutes((int) $this->option('after'))])

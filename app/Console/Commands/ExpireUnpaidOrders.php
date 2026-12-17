@@ -19,9 +19,15 @@ class ExpireUnpaidOrders extends Command
     {
         $count = Order::where('payment_status', 'pending')
             ->where('status', 'pending')
+            ->whereNull('availability') // demandes de disponibilité : leurs propres délais, ci-dessous
             ->where(fn ($q) => $q->where('is_manual', false)->orWhereNull('is_manual')) // une facture manuelle peut être réglée plus tard
             ->where('created_at', '<', now()->subHours((int) $this->option('hours')))
             ->update(['status' => 'cancelled', 'payment_status' => 'failed']);
+
+        // Vendeur sans réponse, ou client qui n'a pas payé à temps après la confirmation
+        $count += Order::where('payment_status', 'pending')->where('status', 'pending')
+            ->whereIn('availability', ['requested', 'confirmed'])->where('availability_until', '<', now())
+            ->update(['status' => 'cancelled', 'payment_status' => 'failed', 'availability' => 'expired']);
 
         $this->info("{$count} commande(s) non payée(s) annulée(s).");
 

@@ -128,6 +128,18 @@ class Product extends Model
     }
 
     /** Produit fabriqué ou préparé à la demande (pâtisserie, couture, prestation…) : pas de stock, une date souhaitée. */
+    /** Le vendeur vérifie d'abord chez son fournisseur : le client demande, puis paie une fois la réponse reçue. */
+    public function needsConfirmation(): bool
+    {
+        return $this->fulfillment === 'to_confirm';
+    }
+
+    /** Seuls les articles « en stock » ont une quantité à respecter. */
+    public function tracksStock(): bool
+    {
+        return ! $this->isMadeToOrder() && ! $this->needsConfirmation();
+    }
+
     public function isMadeToOrder(): bool
     {
         return $this->fulfillment === 'made_to_order';

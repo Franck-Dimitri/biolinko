@@ -2,18 +2,20 @@
 
 namespace App\Models;
 
+use App\Mail\AvailabilityAnswerMail;
 use App\Services\Sales\OrderInvoiceService;
 use App\Services\Sales\RecurringBaskets;
 use App\Services\Whatsapp\WhatsappGatewayService;
 use App\Support\PilotOffer;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Support\Push;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class Order extends Model
@@ -26,6 +28,8 @@ class Order extends Model
         'commission_rate',
         'commission_amount',
         'currency',
+        'availability',
+        'availability_until',
         'payment_country',
         'smart_link_id',
         'parent_order_id',
@@ -76,6 +80,7 @@ class Order extends Model
     ];
 
     protected $casts = [
+        'availability_until' => 'datetime',
         'commission_rate' => 'decimal:2',
         'commission_amount' => 'decimal:2',
         'payment_reminded_at' => 'datetime',
@@ -250,12 +255,12 @@ class Order extends Model
             } catch (\Throwable $e) {
                 Log::warning('WhatsApp notifyOrderPaid failed', ['order_id' => $this->id, 'err' => $e->getMessage()]);
             }
+            Push::orderPaid($this);
         }
 
         return $paid;
     }
 
-            Push::orderPaid($this);
     /**
      * Ventes réellement encaissées, quel que soit leur avancement (payée, en livraison, livrée).
      * Seule définition à utiliser pour les chiffres d'affaires.
@@ -374,16 +379,16 @@ class Order extends Model
 
             return true;
         });
-    }
-
-    /** Jours pendant lesquels une commande non payée peut encore être payée (relance du vendeur). */
-    public const RECOVERABLE_DAYS = 7;
-
         if ($released) {
             Push::fundsReleased($this->refresh());
         }
 
         return $released;
+    }
+
+    /** Jours pendant lesquels une commande non payée peut encore être payée (relance du vendeur). */
+    public const RECOVERABLE_DAYS = 7;
+
     /**
      * Panier récupérable : commande en ligne jamais payée (en attente ou paiement échoué/expiré),
      * récente, et pas annulée par le vendeur.
@@ -392,6 +397,7 @@ class Order extends Model
     {
         return ! $this->is_manual && ! $this->paid_at && (float) $this->refunded_amount === 0.0
             && $this->created_at && $this->created_at->gt(now()->subDays(static::RECOVERABLE_DAYS))
+            && $this->availabilityAllowsPayment()
             && (($this->status === 'pending' && $this->payment_status === 'pending') || $this->payment_status === 'failed');
     }
 
@@ -399,8 +405,49 @@ class Order extends Model
     {
         return $query->where(fn ($q) => $q->where('is_manual', false)->orWhereNull('is_manual'))
             ->whereNull('paid_at')->where('refunded_amount', 0)
+            ->where(fn ($q) => $q->whereNull('availability')->orWhere(fn ($q) => $q->where('availability', 'confirmed')->where('availability_until', '>', now())))
             ->where('created_at', '>', now()->subDays(static::RECOVERABLE_DAYS))
             ->where(fn ($q) => $q->where(fn ($q) => $q->where('status', 'pending')->where('payment_status', 'pending'))->orWhere('payment_status', 'failed'));
+    }
+
+    /** Délais d'une demande de disponibilité : réponse du vendeur, puis paiement du client. */
+    public const AVAILABILITY_ANSWER_HOURS = 48;
+
+    public const AVAILABILITY_PAY_HOURS = 24;
+
+    public function availabilityAllowsPayment(): bool
+    {
+        return $this->availability === null || ($this->availability === 'confirmed' && (bool) $this->availability_until?->isFuture());
+    }
+
+    /** Commande avec un article « à confirmer » : le vendeur est prévenu, le client ne paie pas encore. */
+    public function requestAvailability(): bool
+    {
+        if (! $this->items()->whereHas('product', fn ($q) => $q->where('fulfillment', 'to_confirm'))->exists()) {
+            return false;
+        }
+        $this->update(['availability' => 'requested', 'availability_until' => now()->addHours(self::AVAILABILITY_ANSWER_HOURS)]);
+        Push::availabilityRequested($this);
+
+        return true;
+    }
+
+    /** Réponse du vendeur, une seule fois : le client peut payer, ou la demande est close sans paiement. */
+    public function answerAvailability(bool $available): bool
+    {
+        $answered = static::whereKey($this->id)->where('availability', 'requested')->where('status', 'pending')->update($available
+            ? ['availability' => 'confirmed', 'availability_until' => now()->addHours(self::AVAILABILITY_PAY_HOURS), 'updated_at' => now()]
+            : ['availability' => 'refused', 'status' => 'cancelled', 'payment_status' => 'failed', 'updated_at' => now()]) > 0;
+        $this->refresh();
+        if ($answered && $this->customer_email) {
+            try {
+                Mail::to($this->customer_email)->send(new AvailabilityAnswerMail($this->loadMissing('items', 'store.user')));
+            } catch (\Throwable $e) {
+                Log::warning('E-mail de disponibilité non envoyé', ['order_id' => $this->id, 'err' => $e->getMessage()]);
+            }
+        }
+
+        return $answered;
     }
 
     /** Pendant le délai de sécurité, le client peut encore signaler un problème. */

@@ -47,7 +47,9 @@ class OrderController extends Controller
             'pending' => ['pending'],
             'cancelled' => ['cancelled', 'failed'],
         ];
-        if (isset($groups[$statusFilter])) {
+        if ($statusFilter === 'to_confirm') {
+            $ordersQuery->where('availability', 'requested')->where('status', 'pending');
+        } elseif (isset($groups[$statusFilter])) {
             $ordersQuery->whereIn('status', $groups[$statusFilter]);
         }
 
@@ -82,6 +84,7 @@ class OrderController extends Controller
             'orders' => $orders,
             'metrics' => [
                 'totalOrdersCount' => $totalOrdersCount,
+                'toConfirmCount' => Order::where('store_id', $store->id)->where('availability', 'requested')->where('status', 'pending')->count(),
                 'abandonedOrdersCount' => $abandonedOrdersCount,
                 'toDeliverOrdersCount' => $toDeliverOrdersCount,
                 'deliveredOrdersCount' => $deliveredOrdersCount,
@@ -94,6 +97,19 @@ class OrderController extends Controller
             'canExportSales' => $request->user()->hasPlan('business'),
             'appUrl' => request()->getSchemeAndHttpHost() ?: config('app.url', 'http://localhost:8000'),
         ]);
+    }
+
+    /** Disponible ou non, après vérification chez le fournisseur. */
+    public function answerAvailability(Request $request, Order $order): RedirectResponse
+    {
+        abort_if($order->store_id !== $request->user()->store->id, 403);
+        $available = (bool) $request->validate(['available' => ['required', 'boolean']])['available'];
+
+        if (! $order->answerAvailability($available)) {
+            return back()->withErrors(['status' => 'Cette demande a déjà reçu une réponse ou a expiré.']);
+        }
+
+        return back()->with('success', $available ? 'Confirmé : le client a '.Order::AVAILABILITY_PAY_HOURS.' h pour payer.' : 'Demande refusée. Le client n’a rien payé.');
     }
 
     public function updateStatus(Request $request, Order $order): RedirectResponse

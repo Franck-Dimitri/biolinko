@@ -220,7 +220,7 @@ class Seo
 
         // Préparé à la demande (gâteau, sur-mesure, prestation) : disponible sur commande, jamais « en rupture »
         $madeToOrder = $product->fulfillment === 'made_to_order';
-        $availability = $madeToOrder ? 'https://schema.org/MadeToOrder' : ($inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock');
+        $availability = $product->needsConfirmation() ? 'https://schema.org/LimitedAvailability' : ($madeToOrder ? 'https://schema.org/MadeToOrder' : ($inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'));
         $currency = $store->currency ?: 'XAF';
         // Variantes à des prix différents : fourchette de prix
         $prices = collect($product->relationLoaded('variants') ? $product->variants : [])->pluck('price')->filter(fn ($p) => (float) $p > 0)
@@ -270,7 +270,7 @@ class Seo
             'image' => $images->first() ?: static::storeImage($store),
             'type' => 'product',
             'site_name' => $store->name,
-            'price' => ['amount' => (string) round($price), 'currency' => $currency, 'availability' => ($madeToOrder || $inStock) ? 'instock' : 'oos'],
+            'price' => ['amount' => (string) round($price), 'currency' => $currency, 'availability' => ($inStock || ! $product->tracksStock()) ? 'instock' : 'oos'],
             'jsonld' => [$schema, $breadcrumb],
         ];
     }
