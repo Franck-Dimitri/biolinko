@@ -41,6 +41,7 @@ use App\Http\Controllers\Storefront\OrderTrackingController;
 use App\Http\Controllers\Storefront\SeoController;
 use App\Http\Controllers\Storefront\SiteController;
 use App\Http\Controllers\Storefront\StorefrontController;
+use App\Http\Controllers\Storefront\StoreAppController;
 use App\Http\Controllers\Storefront\TemplateGalleryController;
 use App\Http\Controllers\Webhooks\HrSkillsPayWebhookController;
 use App\Http\Controllers\Webhooks\MercyPayWebhookController;
@@ -315,6 +316,9 @@ Route::get('/indexnow-{key}.txt', [SeoController::class, 'indexNowKey'])->where(
 // Pages d'information du site public
 Route::controller(SiteController::class)->group(function () {
     Route::get('/a-propos', 'about')->name('site.about');
+// Boutique installable (sous-domaine de la boutique)
+Route::get('/app.json', [StoreAppController::class, 'manifest'])->name('storefront.app.manifest');
+Route::get('/app-icone-{size}.png', [StoreAppController::class, 'icon'])->whereNumber('size')->name('storefront.app.icon');
     Route::get('/contact', 'contact')->name('site.contact');
     Route::get('/paiement-et-securite', 'security')->name('site.security');
     Route::get('/aide', 'help')->name('site.help');

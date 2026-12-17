@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Store;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Logo de la boutique prêt pour la facture PDF : le moteur PDF lit mal le WebP (format des logos optimisés)
@@ -51,6 +52,37 @@ class InvoiceLogo
         $size = json_decode((string) $disk->get($meta), true) ?: [];
 
         return ['url' => Seo::url($disk->url($file)), 'width' => (int) ($size['width'] ?? $maxHeight), 'height' => (int) ($size['height'] ?? $maxHeight)];
+    }
+
+    /** Icône carrée de la boutique installée : logo sur fond blanc, sinon son initiale sur sa couleur. */
+    public static function appIcon(Store $store, int $size): string
+    {
+        $theme = MailTheme::for($store);
+        $logo = static::render($store, (int) ($size * .76 / static::SCALE), (int) ($size * .76 / static::SCALE));
+        $canvas = imagecreatetruecolor($size, $size);
+        [$r, $g, $b] = $logo ? [255, 255, 255] : sscanf($theme['accent'], '#%02x%02x%02x');
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, $r, $g, $b));
+        if ($logo) {
+            $image = imagecreatefromstring($logo['png']);
+            [$w, $h] = [imagesx($image), imagesy($image)];
+            $k = $size * .76 / max($w, $h);
+            [$nw, $nh] = [(int) round($w * $k), (int) round($h * $k)];
+            imagecopyresampled($canvas, $image, intdiv($size - $nw, 2), intdiv($size - $nh, 2), 0, 0, $nw, $nh, $w, $h);
+        } else {
+            [$r, $g, $b] = sscanf($theme['on_accent'], '#%02x%02x%02x');
+            $letter = mb_strtoupper(Str::ascii(mb_substr($store->name, 0, 1))) ?: 'B';
+            // Police intégrée à PHP, agrandie : aucune police à installer sur le serveur
+            $small = imagecreatetruecolor(9, 15);
+            imagealphablending($small, false);
+            imagefill($small, 0, 0, imagecolorallocatealpha($small, $r, $g, $b, 127));
+            imagestring($small, 5, 0, 0, $letter[0], imagecolorallocatealpha($small, $r, $g, $b, 0));
+            $h = (int) ($size * .62);
+            imagecopyresized($canvas, $small, intdiv($size - (int) ($h * .6), 2), intdiv($size - $h, 2), 0, 0, (int) ($h * .6), $h, 9, 15);
+        }
+        ob_start();
+        imagepng($canvas, null, 6);
+
+        return (string) ob_get_clean();
     }
 
     /** PNG redimensionné dans un cadre, sans déformation, en triple résolution. */
