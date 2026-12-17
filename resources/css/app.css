@@ -91,3 +91,17 @@ img.skel-img {
 @media (prefers-reduced-motion: reduce) {
     .skel, img.skel-img { animation: none; }
 }
+
+/* Un élément de grille a par défaut la largeur de son contenu : un texte long ou une adresse faisait
+   déborder toute la page sur téléphone. Les utilitaires min-w-* gardent la priorité. */
+@layer base {
+    .grid > * { min-width: 0; }
+}
+
+/* Tableau en fiches sur téléphone : colonne principale à gauche, montant ou état à droite */
+@media (max-width: 639px) {
+    .table-stack, .table-stack tbody { display: block; }
+    .table-stack thead { display: none; }
+    .table-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 14px 16px; }
+    .table-stack td { padding: 0; min-width: 0; }
+}

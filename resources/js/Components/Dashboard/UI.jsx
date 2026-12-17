@@ -38,7 +38,8 @@ export function PageHeader({ title, sub, actions, onBack, backLabel }) {
             <div className="min-w-0">
                 {onBack && <BackButton onClick={onBack} label={backLabel} />}
                 <h1 className="text-[28px] font-medium tracking-[-0.03em] text-[#141412]">{title}</h1>
-                {sub && <p className="mt-1 text-[15px] text-[#5F5E58]">{sub}</p>}
+                {/* Le titre suffit sur téléphone */}
+                {sub && <p className="mt-1 hidden text-[15px] text-[#5F5E58] sm:block">{sub}</p>}
             </div>
             {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
         </motion.div>
@@ -55,7 +56,7 @@ const BTN = {
 
 export function Button({ variant = 'secondary', size = 'md', href, as, method, className = '', children, ...rest }) {
     const sizes = { sm: 'h-9 px-3.5 text-[13px]', md: 'h-10 px-4 text-[14px]', lg: 'h-12 px-6 text-[15px]' };
-    const cls = `inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${sizes[size]} ${BTN[variant]} ${className}`;
+    const cls = `inline-flex items-center justify-center gap-2 rounded-full [&>svg]:shrink-0 font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${sizes[size]} ${BTN[variant]} ${className}`;
     if (href) {
         const external = /^(https?:|mailto:|tel:)/.test(href) || rest.target === '_blank';
         return external
@@ -87,13 +88,13 @@ export function CardHeader({ title, sub, action, className = '' }) {
 
 export function Stat({ label, value, hint, Icon, accent = false, delay = 0 }) {
     return (
-        <motion.div {...reveal(delay)} className={`min-w-0 rounded-3xl border p-4 sm:p-5 ${accent ? 'border-[#FFCC00]/60 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`}>
+        <motion.div {...reveal(delay)} className={`min-w-0 rounded-2xl border p-3.5 sm:rounded-3xl sm:p-5 ${accent ? 'border-[#FFCC00]/60 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`}>
             <div className="flex items-start justify-between gap-2 text-[13px] text-[#5F5E58] sm:text-[14px]">
                 {label}
-                {Icon && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${accent ? 'bg-[#FFCC00]' : 'bg-[#F6F5F1]'} text-[#141412]`}><Icon className="h-4 w-4" /></span>}
+                {Icon && <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8 sm:rounded-xl ${accent ? 'bg-[#FFCC00]' : 'bg-[#F6F5F1]'} text-[#141412]`}><Icon className="h-4 w-4" /></span>}
             </div>
-            <p className="mt-3 text-[20px] font-medium tracking-[-0.02em] tabular-nums text-[#141412] [overflow-wrap:anywhere] sm:mt-4 sm:text-[26px]">{value}</p>
-            {hint && <p className="mt-1 text-[12px] text-[#8B8A83] sm:text-[13px]">{hint}</p>}
+            <p className="mt-1.5 text-[18px] font-medium tracking-[-0.02em] tabular-nums text-[#141412] [overflow-wrap:anywhere] sm:mt-4 sm:text-[26px]">{value}</p>
+            {hint && <p className="mt-1 text-[12px] leading-snug text-[#8B8A83] sm:text-[13px]">{hint}</p>}
         </motion.div>
     );
 }
@@ -188,7 +189,7 @@ export function Field({ label, hint, error, children }) {
  * Sous-page intégrée : remplace le contenu de la page (pas de fenêtre par-dessus).
  * Bouton « Retour » vers la vue précédente, titre, puis le contenu dans une carte.
  */
-export function SubPage({ open = true, onClose, title, sub, children, width = 'max-w-3xl', backLabel = 'Retour', aside }) {
+export function SubPage({ open = true, onClose, title, sub, children, width = 'max-w-3xl', backLabel = 'Retour', aside, bare = false }) {
     useEffect(() => {
         if (open) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [open]);
@@ -201,18 +202,22 @@ export function SubPage({ open = true, onClose, title, sub, children, width = 'm
                 {sub && <p className="mt-1 max-w-2xl text-[15px] text-[#5F5E58]">{sub}</p>}
             </div>
             <div className={aside ? 'grid items-start gap-4 xl:grid-cols-[1fr_340px]' : ''}>
-                <div className={`rounded-3xl border border-black/[0.06] bg-white p-6 sm:p-8 ${aside ? '' : width}`}>{children}</div>
+                {/* bare : la page dessine ses propres cartes */}
+                <div className={bare ? `min-w-0 ${width}` : `rounded-3xl border border-black/[0.06] bg-white p-6 sm:p-8 ${aside ? '' : width}`}>{children}</div>
                 {aside}
             </div>
         </motion.div>
     );
 }
 
-/** Tableau sobre : en-têtes discrets, lignes séparées par un trait fin. */
-export function Table({ head, children }) {
+/**
+ * Tableau sobre : en-têtes discrets, lignes séparées par un trait fin.
+ * `stack` : sur téléphone, chaque ligne devient une fiche à deux colonnes (voir .table-stack) au lieu de défiler.
+ */
+export function Table({ head, children, stack = false }) {
     return (
         <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[14px]">
+            <table className={`w-full text-left text-[14px] ${stack ? 'table-stack sm:min-w-[640px]' : 'min-w-[640px]'}`}>
                 <thead>
                     <tr className="border-b border-black/[0.06] text-[13px] text-[#8B8A83]">
                         {head.map(([label, cls = '']) => <th key={label} className={`px-4 py-3 font-normal ${cls}`}>{label}</th>)}

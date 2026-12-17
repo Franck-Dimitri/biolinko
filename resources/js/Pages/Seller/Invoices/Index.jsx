@@ -131,7 +131,7 @@ export default function Index({ invoices, stats, filters }) {
                 <PageHeader title="Factures" sub="Toutes vos factures : ventes en ligne payées et factures émises à la main."
                     actions={<Button variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> Nouvelle facture</Button>} />
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Encaissé" value={fcfa(stats?.total_amount)} hint={`${stats?.paid_count ?? 0} facture${(stats?.paid_count ?? 0) > 1 ? 's' : ''} payée${(stats?.paid_count ?? 0) > 1 ? 's' : ''}`} Icon={Wallet} delay={0.03} />
                     <Stat label="À encaisser" value={fcfa(stats?.pending_amount)} hint={`${stats?.pending_count ?? 0} facture${(stats?.pending_count ?? 0) > 1 ? 's' : ''} en attente`} Icon={Bell} accent={(stats?.pending_count ?? 0) > 0} delay={0.06} />
                     <Stat label="Ventes en ligne" value={fcfa(stats?.online_paid_amount)} hint={`${stats?.online_paid_count ?? 0} facture${(stats?.online_paid_count ?? 0) > 1 ? 's' : ''} automatique${(stats?.online_paid_count ?? 0) > 1 ? 's' : ''}`} Icon={FileText} delay={0.09} />
@@ -148,7 +148,7 @@ export default function Index({ invoices, stats, filters }) {
                     </div>
 
                     {list.length ? (
-                        <Table head={[['Facture'], ['Client'], ['Émise le'], ['Montant', 'text-right'], ['Statut'], ['', 'text-right']]}>
+                        <Table stack head={[['Facture'], ['Client'], ['Émise le'], ['Montant', 'text-right'], ['Statut'], ['', 'text-right']]}>
                             {list.map((o) => {
                                 const [label, tone] = invoiceStatus(o);
                                 const pendingManual = o.is_manual && o.status === 'pending';
@@ -158,15 +158,15 @@ export default function Index({ invoices, stats, filters }) {
                                             <span className="block font-medium text-[#141412]">{o.invoice_number || o.tracking_code}</span>
                                             <span className="text-[13px] text-[#8B8A83]">{o.is_manual ? 'Manuelle' : 'Vente en ligne'}</span>
                                         </td>
-                                        <td className="px-4 py-3.5"><span className="block text-[#141412]">{o.customer_name}</span><span className="text-[13px] text-[#8B8A83]">{o.customer_phone}</span></td>
-                                        <td className="px-4 py-3.5 text-[#5F5E58]">
+                                        <td className="px-4 py-3.5 max-sm:order-3"><span className="block truncate text-[#141412]">{o.customer_name}</span><span className="hidden sm:inline text-[13px] text-[#8B8A83]">{o.customer_phone}</span></td>
+                                        <td className="hidden px-4 py-3.5 text-[#5F5E58] sm:table-cell">
                                             {shortDate(o.invoice_issued_at || o.paid_at || o.created_at)}
                                             {pendingManual && o.invoice_due_at && <span className="block text-[13px] text-[#8B8A83]">Échéance {shortDate(o.invoice_due_at)}</span>}
                                         </td>
-                                        <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(o.total_client)}</td>
-                                        <td className="px-4 py-3.5"><Badge tone={tone}>{label}</Badge></td>
-                                        <td className="px-4 py-3.5">
-                                            <div className="flex justify-end gap-1">
+                                        <td className="px-4 py-3.5 text-right tabular-nums text-[#141412] max-sm:order-2 max-sm:font-medium">{fcfa(o.total_client)}</td>
+                                        <td className="px-4 py-3.5 max-sm:order-4 max-sm:text-right"><Badge tone={tone}>{label}</Badge></td>
+                                        <td className="px-4 py-3.5 max-sm:order-5 max-sm:col-span-2">
+                                            <div className="flex flex-wrap gap-1 sm:justify-end">
                                                 {pendingManual && (
                                                     <>
                                                         <Button size="sm" variant="primary" onClick={() => setStatus(o, 'paid')}><Check className="h-4 w-4" /> Payée</Button>

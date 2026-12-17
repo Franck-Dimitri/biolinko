@@ -165,7 +165,7 @@ export default function Index({ store, customers = [], top5Customers = [], aband
                 <PageHeader title="Clients" sub="Votre fichier client se construit à chaque commande."
                     actions={<Button variant="primary" onClick={openCampaign} disabled={!customers.length}><Megaphone className="h-4 w-4" /> Nouvelle campagne</Button>} />
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Clients" value={metrics?.totalCustomers ?? 0} Icon={Users} delay={0.03} />
                     <Stat label="Clients fidèles" value={metrics?.repeatCustomersCount ?? 0} hint="2 commandes ou plus" Icon={Repeat} delay={0.06} />
                     <Stat label="Panier moyen" value={fcfa(metrics?.averageOrderValue)} Icon={ShoppingCart} delay={0.09} />
@@ -191,27 +191,27 @@ export default function Index({ store, customers = [], top5Customers = [], aband
                                 )}
                             </div>
                             {filtered.length ? (
-                                <Table head={[['', 'w-10'], ['Client'], ['Ville'], ['Commandes', 'text-right'], ['Dépensé', 'text-right'], ['Dernière commande'], ['', 'w-12']]}>
-                                    <tr className="bg-[#FAFAF8]">
+                                <Table stack head={[['', 'w-10'], ['Client'], ['Ville'], ['Commandes', 'text-right'], ['Dépensé', 'text-right'], ['Dernière commande'], ['', 'w-12']]}>
+                                    <tr className="bg-[#FAFAF8] max-sm:!grid-cols-[auto_1fr]">
                                         <td className="px-4 py-2"><input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Tout sélectionner" className="h-4 w-4 rounded border-black/20 text-[#141412] focus:ring-0" /></td>
                                         <td colSpan={6} className="px-4 py-2 text-[13px] text-[#8B8A83]">Tout sélectionner</td>
                                     </tr>
                                     {filtered.map((c) => (
-                                        <tr key={c.id} className="hover:bg-[#FAFAF8]">
+                                        <tr key={c.id} className="hover:bg-[#FAFAF8] max-sm:!grid-cols-[auto_minmax(0,1fr)_auto_auto]">
                                             <td className="px-4 py-3"><input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} aria-label={`Sélectionner ${c.name}`} className="h-4 w-4 rounded border-black/20 text-[#141412] focus:ring-0" /></td>
                                             <td className="px-4 py-3">
-                                                <span className="flex items-center gap-3">
-                                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F2F1EC] text-[13px] font-medium text-[#141412]">{(c.name || '?').charAt(0).toUpperCase()}</span>
-                                                    <span><span className="block text-[#141412]">{c.name}</span><span className="text-[13px] text-[#8B8A83]">{c.phone}</span></span>
+                                                <span className="flex min-w-0 items-center gap-3">
+                                                    <span className="hidden h-9 w-9 shrink-0 sm:flex items-center justify-center rounded-full bg-[#F2F1EC] text-[13px] font-medium text-[#141412]">{(c.name || '?').charAt(0).toUpperCase()}</span>
+                                                    <span className="min-w-0"><span className="block truncate text-[#141412]">{c.name}</span><span className="block truncate text-[13px] text-[#8B8A83]"><span className="sm:hidden">{c.city ? `${c.city} · ` : ''}{c.pivot?.total_orders_count ?? 0} cmd</span><span className="hidden sm:inline">{c.phone}</span></span></span>
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 text-[#5F5E58]">{c.city || '—'}</td>
-                                            <td className="px-4 py-3 text-right tabular-nums text-[#141412]">
+                                            <td className="hidden px-4 py-3 text-[#5F5E58] sm:table-cell">{c.city || '—'}</td>
+                                            <td className="hidden px-4 py-3 text-right tabular-nums text-[#141412] sm:table-cell">
                                                 {c.pivot?.total_orders_count ?? 0}
                                                 {(c.pivot?.total_orders_count ?? 0) >= 2 && <Badge tone="brand" className="ml-2">Fidèle</Badge>}
                                             </td>
                                             <td className="px-4 py-3 text-right tabular-nums text-[#141412]">{fcfa(c.pivot?.total_spent)}</td>
-                                            <td className="px-4 py-3 text-[#5F5E58]">{shortDate(c.pivot?.last_order_at)}</td>
+                                            <td className="hidden px-4 py-3 text-[#5F5E58] sm:table-cell">{shortDate(c.pivot?.last_order_at)}</td>
                                             <td className="px-4 py-3">
                                                 <a href={`https://wa.me/${waNumber(c.whatsapp || c.phone)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${c.name}`}
                                                     className="flex h-9 w-9 items-center justify-center rounded-full text-[#16A34A] hover:bg-[#DCFCE7]"><WhatsappIcon className="h-4 w-4" /></a>

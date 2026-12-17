@@ -20,7 +20,7 @@ export default function Index({ stats, filters }) {
                     <Tabs id="jours" value={String(filters.jours)} onChange={(v) => go('jours', v)} tabs={[['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours']]} />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Visiteurs uniques" value={n(stats.visitors)} Icon={Users} hint={`Sur ${stats.days} jours`} />
                     <Stat label="Pages vues" value={n(stats.views)} Icon={Eye} hint={stats.visitors ? `${(stats.views / stats.visitors).toFixed(1).replace('.', ',')} pages par visiteur` : '—'} />
                     <Stat label="Commandes payées" value={n(stats.paid_orders)} Icon={ShoppingBag} hint="Sur la même période" />
