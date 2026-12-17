@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<title>Pas de connexion, Biolinko</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAFAF8;color:#141412;font-family:Poppins,system-ui,sans-serif;text-align:center}
+main{max-width:340px;padding:24px}
+img{width:72px;height:72px;border-radius:18px}
+h1{margin:24px 0 8px;font-size:22px;font-weight:600}
+p{margin:0 0 24px;color:#5F5E58;font-size:15px;line-height:1.6}
+button{height:48px;padding:0 28px;border:0;border-radius:999px;background:#FFCC00;color:#141412;font:inherit;font-size:15px;font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<img src="/images/pwa/icon-192.png" alt="">
+<h1>Pas de connexion</h1>
+<p>Vérifiez vos données mobiles ou votre Wi-Fi. La page revient dès que le réseau est là.</p>
+<button type="button" onclick="location.reload()">Réessayer</button>
+</main>
+<script>addEventListener('online', () => location.reload());</script>
+</body>
+</html>

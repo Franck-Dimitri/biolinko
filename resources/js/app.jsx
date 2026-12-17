@@ -11,6 +11,7 @@ import { configureConsent } from '@/Components/consent';
 import { router } from '@inertiajs/react';
 import { currencyFromPage, setCurrency } from '@/money';
 import { setCountries } from '@/phone';
+import { startPwa } from '@/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -38,6 +39,7 @@ createInertiaApp({
             return;
         }
 
+        startPwa();
         createRoot(el).render(<><App {...props} /><CookieBanner initialPage={props.initialPage} /><ManagingBanner initialPage={props.initialPage} /></>);
     },
     progress: {

@@ -12,7 +12,21 @@
         <link rel="icon" type="image/x-icon" href="/branding/biolinko_black_on_yellow.ico">
         <link rel="shortcut icon" type="image/x-icon" href="/branding/biolinko_black_on_yellow.ico">
         <link rel="icon" type="image/png" sizes="32x32" href="/branding/biolinko_black_on_yellow.png">
-        <link rel="apple-touch-icon" sizes="180x180" href="/branding/biolinko_black_on_yellow.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/images/pwa/apple-touch-icon.png">
+
+        {{-- Application installable : site et espace vendeur, pas les pages des boutiques --}}
+        @unless (request()->attributes->get('store_host') || Str::startsWith($page['component'], ['Storefront/', 'SmartLink/', 'Payment/', 'OrderTracking/', 'Errors/Store', 'Errors/Product']))
+            <link rel="manifest" href="/manifest.json">
+            <script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__biolinkoInstall = e; }, { once: true });</script>
+            <meta name="theme-color" content="#FFFFFF">
+            <meta name="mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-title" content="Biolinko">
+        @endunless
+        {{-- Boutique sur son sous-domaine : installable par ses clients depuis le menu du navigateur --}}
+        @if (request()->attributes->get('store_host') && $page['component'] === 'Storefront/Boutique' && empty($page['props']['isPreview']))
+            <link rel="manifest" href="/app.json" data-store>
+        @endif
 
         <!-- Police de la marque : Poppins uniquement (charte docs/brand) -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
