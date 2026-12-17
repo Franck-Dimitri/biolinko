@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { ArrowRight, BarChart3, Check, HandCoins, Megaphone, Package, Receipt, Repeat, ShieldCheck, ShoppingBag, Store, Truck, Users, Wallet } from 'lucide-react';
+import { ArrowRight, BarChart3, Check, HandCoins, Package, Repeat, ShieldCheck, Store, Truck } from 'lucide-react';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import { FacebookIcon, InstagramIcon, TiktokIcon, WhatsappIcon } from '@/Components/UI/BrandIcons';
 import Footer from '@/Components/Landing/Footer';
@@ -21,29 +21,23 @@ const H2 = 'text-[36px] font-medium leading-[1.05] tracking-[-0.03em] sm:text-[5
 
 /* ---------------------------------------------------------------- Hero */
 
-const MODULES = [[Store, 'Boutique'], [Package, 'Catalogue'], [ShoppingBag, 'Commandes'], [Receipt, 'Factures'], [Users, 'Clients'], [Megaphone, 'Marketing'], [Wallet, 'Paiements'], [BarChart3, 'Statistiques']];
-
 function Hero({ auth }) {
     const cta = auth?.user ? route('dashboard') : route('register');
     return (
         <section className="relative overflow-hidden bg-white pt-16">
             <div className="relative mx-auto max-w-[1320px] border-x border-black/[0.06]">
                 <div className="grid lg:grid-cols-2">
-                    <div className="min-w-0 px-5 pb-10 pt-16 sm:px-8 sm:pt-24 lg:px-12 lg:pb-20">
-                        <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-                            className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-1 text-[13px] text-[#5F5E58]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" /> Disponible dans 11 pays d’Afrique
-                        </motion.span>
-                        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.05, ease: EASE_OUT }}
-                            className="mt-6 text-[44px] font-medium leading-[1.02] tracking-[-0.035em] text-[#141412] sm:text-[64px]">
+                    <div className="min-w-0 px-5 pb-16 pt-20 sm:px-8 sm:pt-32 lg:px-12 lg:pb-28 lg:pt-36">
+                        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE_OUT }}
+                            className="max-w-[600px] text-[44px] font-medium leading-[1.04] tracking-[-0.035em] text-[#141412] sm:text-[64px]">
                             Lancez, gérez et développez votre commerce en ligne.
                         </motion.h1>
-                        <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
-                            className="mt-6 max-w-[520px] text-[18px] leading-relaxed text-[#5F5E58]">
+                        <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE_OUT }}
+                            className="mt-8 max-w-[460px] text-[18px] leading-[1.7] text-[#5F5E58]">
                             Boutique, commandes, factures, clients, marketing et paiements : Biolinko réunit tous les outils pour vendre en ligne, dans une seule application.
                         </motion.p>
-                        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25, ease: EASE_OUT }}
-                            className="mt-9 flex flex-col gap-3 sm:flex-row">
+                        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.22, ease: EASE_OUT }}
+                            className="mt-12 flex flex-col gap-3 sm:flex-row">
                             <Link href={cta} className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#FFCC00] px-6 text-[15px] font-medium text-[#141412] transition-all hover:-translate-y-0.5 hover:bg-[#F5C400]">
                                 {auth?.user ? 'Aller au tableau de bord' : 'Créer ma boutique gratuitement'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                             </Link>
@@ -53,24 +47,19 @@ function Hero({ auth }) {
                         </motion.div>
                     </div>
 
-                    <div className="relative hidden min-w-0 flex-col justify-between border-l border-dashed border-black/10 px-12 pb-20 pt-24 lg:flex">
+                    {/* Colonne de droite allégée : le flux de commandes et une seule phrase, rien d'autre */}
+                    <div className="relative hidden min-w-0 flex-col justify-between border-l border-dashed border-black/10 px-12 pb-28 pt-36 lg:flex">
                         <OrderFeed />
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-                            <p className="max-w-[420px] text-[16px] leading-relaxed text-[#5F5E58]">
-                                Pensé pour les vendeurs de <span className="text-[#141412]">WhatsApp, Instagram et TikTok</span> qui veulent passer à une <span className="text-[#141412]">vraie boutique</span>.
-                            </p>
-                            <div className="mt-6 flex flex-wrap gap-2">
-                                {MODULES.map(([Icon, label]) => (
-                                    <span key={label} className="flex items-center gap-1.5 rounded-full border border-black/10 px-3 py-1.5 text-[14px] text-[#3D3C37]"><Icon className="h-4 w-4 text-[#8B8A83]" /> {label}</span>
-                                ))}
-                            </div>
-                        </motion.div>
+                        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+                            className="max-w-[380px] text-[16px] leading-[1.7] text-[#5F5E58]">
+                            Pensé pour les vendeurs de <span className="text-[#141412]">WhatsApp, Instagram et TikTok</span> qui veulent passer à une <span className="text-[#141412]">vraie boutique</span>.
+                        </motion.p>
                     </div>
                 </div>
             </div>
 
             {/* Composition produit : tableau de bord, solde en direct, vitrine mobile */}
-            <div className="relative mx-auto max-w-[1320px] border-x border-black/[0.06] px-5 pb-6 sm:px-8 lg:px-12">
+            <div className="relative mx-auto max-w-[1320px] border-x border-black/[0.06] px-5 pb-6 pt-4 sm:px-8 lg:px-12 lg:pt-10">
                 <div aria-hidden className="absolute inset-x-0 bottom-0 top-24 bg-[linear-gradient(to_bottom,#fff,#F6F5F1)]" />
                 <div className="relative grid items-start gap-5 md:grid-cols-[1fr_1.05fr_0.8fr]">
                     <motion.div {...reveal(0.3)} className="hidden min-w-0 md:block md:pt-14"><DashboardPanel className="shadow-[0_20px_50px_-30px_rgba(20,20,10,0.3)]" /></motion.div>
