@@ -3,6 +3,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Crown, Eye, EyeOff, KeyRound, Lock, ShieldAlert, Store, User } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, Field, PageHeader, fieldClass, shortDate } from '@/Components/Dashboard/UI';
+import PushSettings from '@/Components/Dashboard/PushSettings';
 import { storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
 
 const PLAN_LABEL = { starter: 'Starter', pro: 'Pro', growth: 'Growth', business: 'Business' };
@@ -153,6 +154,7 @@ export default function Edit({ mustVerifyEmail, status, account }) {
                     <div className="max-w-3xl space-y-4">
                         <div id="profil" className="scroll-mt-24"><ProfileForm user={user} mustVerifyEmail={mustVerifyEmail} status={status} /></div>
                         <div id="securite" className="scroll-mt-24"><PasswordForm /></div>
+                        <PushSettings />
                         <div id="abonnement" className="scroll-mt-24"><AccountSummary account={account} /></div>
                         <div id="suppression" className="scroll-mt-24"><DeleteAccount /></div>
                     </div>

@@ -8,6 +8,9 @@ import {
     Activity, ArrowUpRight, BadgeCheck, BarChart3, ChevronDown, Copy, CreditCard, Crown, FileText, Flag, LayoutDashboard, LayoutTemplate, Link2, LogOut, Megaphone, Menu, Package, PackageCheck, Palette, Rocket, Settings, ShieldCheck, Store, Truck, Users, Wallet, Wrench, X,
 } from 'lucide-react';
 import { absoluteStoreUrl, storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
+import { InstallCard, InstallMenuItem } from '@/Components/Dashboard/InstallApp';
+import { PushCard } from '@/Components/Dashboard/PushSettings';
+import { syncPush } from '@/push';
 
 const SELLER_NAV = [
     ['Principal', [
@@ -130,6 +133,8 @@ function Sidebar({ user, store, onNavigate }) {
                 ))}
             </nav>
 
+            {user?.role !== 'admin' && <InstallMenuItem />}
+
             <div className="relative border-t border-black/[0.06] p-3">
                 <AnimatePresence>
                     {menu && (
@@ -214,10 +219,12 @@ function TopBar({ user, store }) {
 
 export default function AuthenticatedLayout({ header, children }) {
     const loading = useSlowNavigation();
-    const { auth, flash } = usePage().props;
+    const { auth, flash, pushKey } = usePage().props;
     const user = auth.user;
     const store = usePage().props.store || user.store;
     const [open, setOpen] = useState(false);
+
+    useEffect(() => { if (pushKey) syncPush(auth.user.id); }, [pushKey, auth.user.id]);
 
     // Confirmations envoyées par le serveur après une action
     useEffect(() => {
@@ -281,6 +288,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             <span className="shrink-0 font-medium underline underline-offset-4">Ajouter</span>
                         </Link>
                     )}
+                    {auth?.user?.role === 'seller' && route().current('seller.dashboard') && <><InstallCard /><PushCard /></>}
                     {loading ? <DashboardSkeleton /> : children}
                 </main>
             </div>
