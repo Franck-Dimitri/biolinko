@@ -42,6 +42,11 @@ export async function compressImage(file, { maxWidth = 1600, maxHeight = 1600, q
             // Draw with image smoothing enabled for crisp rendering
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
+            // Le JPEG n'a pas de transparence : sans fond blanc, un PNG détouré deviendrait noir
+            if (file.type !== 'image/webp') {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
+            }
             ctx.drawImage(img, 0, 0, width, height);
 
             // Determine output mime type (prefer original JPEG/WebP, fallback to JPEG for PNG if large)
