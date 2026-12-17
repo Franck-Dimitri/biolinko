@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Store;
 use App\Models\User;
+use App\Payments\Gateways\TestGateway;
+use App\Payments\PaymentException;
 
 beforeEach(function () {
     $this->seller = User::factory()->create(['role' => 'seller', 'email' => 'awa@example.com']);
@@ -46,4 +48,15 @@ test('les e-mails ne gardent ni émojis ni filigrane', function () {
 
     expect($html)->not->toContain('🇨🇲')->not->toContain('🎉')->not->toContain('⚡')->not->toContain('FILIGRANE')->not->toContain('mrdims.dev')
         ->toContain('123456')->toContain('Photos interdites');
+});
+
+test('les paiements de test restent refusés en production sauf interrupteur exprès', function () {
+    app()->detectEnvironment(fn () => 'production');
+    $gateway = app(TestGateway::class);
+    $guard = fn () => (new ReflectionMethod($gateway, 'guard'))->invoke($gateway);
+
+    expect($guard)->toThrow(PaymentException::class);
+    config(['payments.allow_test_in_production' => true]);
+    $guard();
+    app()->detectEnvironment(fn () => 'testing');
 });

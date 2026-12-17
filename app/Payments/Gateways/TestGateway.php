@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Paiements de test (PAYMENT_DRIVER=test) : aucun argent ne circule, aucun agrégateur n'est appelé.
  * Une demande est validée automatiquement quelques secondes après l'envoi ;
- * un numéro qui finit par 0000 simule un paiement refusé. Interdit en production.
+ * un numéro qui finit par 0000 simule un paiement refusé. Interdit en production, sauf avec PAYMENT_ALLOW_TEST=true.
  */
 class TestGateway implements PaymentGateway
 {
@@ -22,7 +22,7 @@ class TestGateway implements PaymentGateway
 
     private function guard(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() && ! config('payments.allow_test_in_production')) {
             throw new PaymentException('Le mode de paiement de test est désactivé en production.');
         }
     }

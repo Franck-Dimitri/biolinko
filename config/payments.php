@@ -10,6 +10,8 @@ return [
     // Agrégateur utilisé pour les nouveaux paiements et retraits : mercypay | pawapay | hrskills | test (simulé, hors production)
     // Une opération déjà lancée reste toujours suivie chez l'agrégateur qui l'a traitée.
     'driver' => env('PAYMENT_DRIVER', 'mercypay'),
+    // Paiements de test sur un serveur de production : seulement si cet interrupteur est mis exprès
+    'allow_test_in_production' => (bool) env('PAYMENT_ALLOW_TEST', false),
     'payout_driver' => env('PAYOUT_DRIVER', env('PAYMENT_DRIVER', 'mercypay')),
 
     // Frais de service ajoutés au panier de l'acheteur (couvrent l'encaissement de l'agrégateur)
