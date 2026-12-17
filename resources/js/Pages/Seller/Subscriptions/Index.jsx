@@ -226,6 +226,19 @@ function PaymentWait({ payment, onClose }) {
     );
 }
 
+/** Avantages d'une formule : les 4 premiers sur téléphone, le reste à la demande. */
+function FeatureList({ features }) {
+    const [all, setAll] = useState(false);
+    return (
+        <>
+            <ul className="mt-5 space-y-2.5 text-[14px] text-[#3D3C37] sm:mt-6">
+                {features.map((f, i) => <li key={f} className={`gap-2.5 ${i > 3 && !all ? 'hidden sm:flex' : 'flex'}`}><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C99A00]" />{f}</li>)}
+            </ul>
+            {features.length > 4 && !all && <button type="button" onClick={() => setAll(true)} className="mt-3 text-left text-[14px] text-[#5F5E58] underline underline-offset-4 sm:hidden">Voir les {features.length} avantages</button>}
+        </>
+    );
+}
+
 export default function Index({ upgradeHint = null, user, plans = [], history = [], intendedPlan = null, simulation = false, returningPayment = null }) {
     const [cycle, setCycle] = useState(1);
     const [selected, setSelected] = useState(null);
@@ -317,7 +330,7 @@ export default function Index({ upgradeHint = null, user, plans = [], history = 
                         const isCurrent = p.id === user.plan;
                         return (
                             <motion.article key={p.id} {...reveal(i * 0.05)}
-                                className={`flex flex-col rounded-3xl border bg-white p-6 ${p.popular ? 'border-[#FFCC00] shadow-[0_20px_50px_-30px_rgba(230,170,0,0.6)]' : 'border-black/[0.06]'}`}>
+                                className={`flex flex-col rounded-3xl border bg-white p-5 sm:p-6 ${p.popular ? 'border-[#FFCC00] shadow-[0_20px_50px_-30px_rgba(230,170,0,0.6)]' : 'border-black/[0.06]'}`}>
                                 <div className="flex items-center justify-between">
                                     <p className="text-[17px] font-medium text-[#141412]">{p.name}</p>
                                     {isCurrent ? <Badge tone="neutral">Plan actuel</Badge> : p.popular ? <Badge tone="brand">Populaire</Badge> : null}
@@ -335,9 +348,7 @@ export default function Index({ upgradeHint = null, user, plans = [], history = 
                                 ) : (
                                     <Button className="mt-4 w-full" disabled>{isCurrent ? 'Plan actuel' : 'Inclus'}</Button>
                                 )}
-                                <ul className="mt-6 space-y-2.5 text-[14px] text-[#3D3C37]">
-                                    {p.features.map((f) => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#C99A00]" />{f}</li>)}
-                                </ul>
+                                <FeatureList features={p.features} />
                             </motion.article>
                         );
                     })}

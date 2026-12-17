@@ -10,7 +10,7 @@ import { storeDomainEnabled, storeUrl } from '@/Components/Storefront/storeUrl';
 import { currencySymbol } from '@/money';
 
 // Lien de paiement : sur le domaine de la boutique en production, sinon sur le site
-const linkUrl = (code, slug) => (storeDomainEnabled() && slug ? storeUrl(slug, `/pay/${code}`) : `${window.location.origin}/pay/${code}`);
+const linkUrl = (code, slug) => (storeDomainEnabled() && slug ? storeUrl(slug, `/pay/${code}`) : `${typeof window === 'undefined' ? '' : window.location.origin}/pay/${code}`);
 
 function linkState(l) {
     if (!l.is_active) return ['Désactivé', 'neutral'];
@@ -56,7 +56,7 @@ function NewLinkDialog({ open, onClose, products }) {
 
     return (
         <SubPage open={open} onClose={onClose} title="Nouveau lien de paiement" sub="Un produit ou un pack, à partager dans une conversation, une story ou une bio." width="max-w-3xl">
-            <form onSubmit={submit} className="grid gap-6 md:grid-cols-[1fr_280px]">
+            <form onSubmit={submit} className="grid min-w-0 gap-6 md:grid-cols-[1fr_280px] [&>*]:min-w-0">
                 <div className="space-y-4">
                     <Field label="Nom du lien" error={errors?.title}>
                         <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Pack fête des mères" className={fieldClass} />
@@ -91,14 +91,14 @@ function NewLinkDialog({ open, onClose, products }) {
 
                 <div className="space-y-4">
                     <Field label="Remise (facultatif)">
-                        <div className="flex gap-2">
-                            <input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" className={fieldClass} />
-                            <select value={discountType} onChange={(e) => setDiscountType(e.target.value)} className={`${fieldClass} w-28`}>
+                        <div className="grid grid-cols-[1fr_7rem] gap-2">
+                            <input type="number" min="0" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" className={`${fieldClass} min-w-0`} />
+                            <select value={discountType} onChange={(e) => setDiscountType(e.target.value)} className={`${fieldClass} min-w-0`}>
                                 <option value="fixed">{currencySymbol()}</option><option value="percent">%</option>
                             </select>
                         </div>
                     </Field>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
                         <Field label="Ventes max."><input type="number" min="1" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} placeholder="Illimité" className={fieldClass} /></Field>
                         <Field label="Expire le" error={errors?.expires_at}><input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} className={fieldClass} /></Field>
                     </div>
@@ -126,11 +126,11 @@ function LinkCard({ link, index, storeSlug }) {
     const remove = () => { if (confirm(`Supprimer le lien « ${link.title} » ?`)) router.delete(route('seller.smartlinks.destroy', link.id), { preserveScroll: true }); };
 
     return (
-        <motion.article {...reveal(Math.min(index, 8) * 0.03)} className="flex min-w-0 flex-col rounded-3xl border border-black/[0.06] bg-white p-5">
-            <div className="flex items-start gap-4">
-                <div className="flex shrink-0 -space-x-4">
+        <motion.article {...reveal(Math.min(index, 8) * 0.03)} className="flex min-w-0 flex-col rounded-3xl border border-black/[0.06] bg-white p-4 sm:p-5">
+            <div className="flex items-start gap-3 sm:gap-4">
+                <div className="flex shrink-0 -space-x-9 sm:-space-x-4">
                     {(link.items || []).slice(0, 3).map((it, i) => (
-                        <span key={i} className="h-14 w-14 overflow-hidden rounded-2xl border-[3px] border-white bg-[#F6F5F1]">{it.image_url ? <img src={it.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="m-3.5 h-5 w-5 text-[#8B8A83]" />}</span>
+                        <span key={i} className="h-12 w-12 overflow-hidden sm:h-14 sm:w-14 rounded-2xl border-[3px] border-white bg-[#F6F5F1]">{it.image_url ? <img src={it.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="m-2.5 h-5 w-5 sm:m-3.5 text-[#8B8A83]" />}</span>
                     ))}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -141,14 +141,14 @@ function LinkCard({ link, index, storeSlug }) {
                     <p className="mt-1 flex flex-wrap items-baseline gap-2">
                         <span className="text-[16px] font-medium tabular-nums text-[#141412]">{fcfa(link.total_amount)}</span>
                         {saving > 0 && <span className="text-[13px] tabular-nums text-[#8B8A83] line-through">{Number(link.subtotal_amount).toLocaleString('fr-FR')}</span>}
-                        <span className="text-[13px] text-[#8B8A83]">· {(link.items || []).length} produit{(link.items || []).length > 1 ? 's' : ''}</span>
+                        <span className="w-full text-[13px] text-[#8B8A83]">{(link.items || []).length} produit{(link.items || []).length > 1 ? 's' : ''}</span>
                     </p>
                 </div>
             </div>
 
             <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#F6F5F1] px-3 py-2">
                 <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[#141412]">{url.replace(/^https?:\/\//, '')}</span>
-                <Button size="sm" variant="ghost" onClick={copy}><Copy className="h-4 w-4" /></Button>
+                <Button size="sm" variant="ghost" onClick={copy} aria-label="Copier le lien"><Copy className="h-4 w-4" /></Button>
                 <Button size="sm" variant="ghost" href={`https://wa.me/?text=${encodeURIComponent(`${link.title} : ${url}`)}`} target="_blank" rel="noreferrer"><WhatsappIcon className="h-4 w-4 text-[#16A34A]" /></Button>
             </div>
 
@@ -158,9 +158,9 @@ function LinkCard({ link, index, storeSlug }) {
                 ))}
             </dl>
 
-            <div className="mt-4 flex items-center justify-between border-t border-black/[0.05] pt-3 text-[13px] text-[#8B8A83]">
+            <div className="mt-4 flex items-center justify-between gap-1 border-t border-black/[0.05] pt-3 text-[13px] text-[#8B8A83]">
                 <span>{link.expires_at ? `Expire le ${shortDate(link.expires_at)}` : `Créé le ${shortDate(link.created_at)}`}</span>
-                <span className="flex gap-1">
+                <span className="flex shrink-0 [&>*]:px-2.5 sm:gap-1">
                     <Button size="sm" variant="ghost" href={url} target="_blank" title="Voir"><Eye className="h-4 w-4" /></Button>
                     <Button size="sm" variant="ghost" onClick={toggle}>{link.is_active ? 'Désactiver' : 'Activer'}</Button>
                     <Button size="sm" variant="ghost" onClick={remove} title="Supprimer"><Trash2 className="h-4 w-4" /></Button>
@@ -189,7 +189,7 @@ export default function Index({ smartLinks = [], products = [], stats, maxActive
                     actions={<Button variant="primary" onClick={() => setCreating(true)} disabled={!products.length || atLimit}><Plus className="h-4 w-4" /> Nouveau lien</Button>} />
                 {atLimit && <PlanLock plan="Pro" text={`Votre plan permet ${maxActiveLinks} liens de paiement actifs. Désactivez-en un ou passez au plan supérieur pour en créer d’autres.`} />}
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Liens actifs" value={active.length} hint={`${smartLinks.length} au total`} Icon={Link2} delay={0.03} />
                     <Stat label="Vues" value={views} Icon={Eye} delay={0.06} />
                     <Stat label="Ventes" value={stats?.total_sales ?? 0} Icon={ShoppingBag} delay={0.09} />

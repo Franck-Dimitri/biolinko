@@ -9,18 +9,20 @@ import { Badge, Button, Card, CardHeader, Field, PageHeader, PlanLock, Stat, fcf
 import { absoluteStoreUrl } from '@/Components/Storefront/storeUrl';
 
 function Action({ done, title, text, href, cta, Icon, highlight }) {
-    return (
-        <li className={`flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${highlight && !done ? 'border-[#FFCC00]/60 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`}>
+    const body = (
+        <>
             <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-[#DCFCE7] text-[#15803D]' : highlight ? 'bg-[#FFCC00] text-[#141412]' : 'bg-[#F6F5F1] text-[#141412]'}`}>
                 {done ? <Check className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
             </span>
             <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium text-[#141412]">{title}</span>
-                <span className="block text-[14px] text-[#5F5E58]">{text}</span>
+                <span className="block text-[15px] font-medium leading-snug text-[#141412]">{title}</span>
+                <span className="block text-[13px] leading-snug text-[#5F5E58] sm:text-[14px]">{text}</span>
             </span>
-            {href && <Button size="sm" variant={highlight && !done ? 'primary' : 'secondary'} href={href}>{cta} <ArrowRight className="h-4 w-4" /></Button>}
-        </li>
+            {href && <span className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-[#141412]"><span className="hidden sm:inline">{cta}</span><ArrowRight className="h-4 w-4" /></span>}
+        </>
     );
+    const cls = `flex min-h-[64px] items-center gap-3 rounded-2xl border p-3 sm:p-4 ${highlight && !done ? 'border-[#FFCC00]/60 bg-[#FFFBEA]' : 'border-black/[0.06] bg-white'}`;
+    return <li>{href ? <Link href={href} aria-label={`${title} : ${cta}`} className={`${cls} transition-colors hover:border-black/20`}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
 }
 
 function SeoCard({ store, seo }) {
@@ -88,25 +90,25 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
         {
             done: stats.abandoned_count === 0, highlight: true, Icon: Repeat,
             title: stats.abandoned_count ? `Relancer ${stats.abandoned_count} commande${stats.abandoned_count > 1 ? 's' : ''} non payée${stats.abandoned_count > 1 ? 's' : ''}` : 'Aucune commande à relancer',
-            text: stats.abandoned_count ? `${fcfa(stats.abandoned_value)} de ventes à récupérer par un simple message WhatsApp.` : 'Toutes vos commandes récentes ont été payées.',
+            text: stats.abandoned_count ? `${fcfa(stats.abandoned_value)} à récupérer sur WhatsApp` : 'Tout est payé',
             href: stats.abandoned_count ? route('customers.index', { tab: 'abandoned' }) : null, cta: 'Relancer',
         },
         {
             done: stats.active_promos > 0, Icon: Percent,
             title: stats.active_promos ? `${stats.active_promos} produit${stats.active_promos > 1 ? 's' : ''} en promotion` : 'Lancer une promotion',
-            text: 'Un prix barré et un compte à rebours s’affichent sur votre vitrine.',
+            text: 'Prix barré sur votre boutique',
             href: route('products.index'), cta: stats.active_promos ? 'Gérer' : 'Créer',
         },
         {
             done: stats.active_packs > 0, Icon: Link2,
             title: stats.active_packs ? `${stats.active_packs} pack${stats.active_packs > 1 ? 's' : ''} actif${stats.active_packs > 1 ? 's' : ''}` : 'Créer un pack ou un lien de paiement',
-            text: stats.active_packs ? `${stats.pack_views} vues · ${stats.pack_sales} ventes depuis vos liens.` : 'Idéal à partager en story ou dans une conversation.',
+            text: stats.active_packs ? `${stats.pack_views} vues · ${stats.pack_sales} ventes` : 'À partager en story ou en message',
             href: route('seller.smartlinks.index'), cta: stats.active_packs ? 'Voir' : 'Créer',
         },
         {
             done: stats.campaigns_used > 0, Icon: Megaphone,
-            title: 'Envoyer une campagne WhatsApp',
-            text: `${stats.campaigns_used} / ${stats.campaigns_quota} campagne${stats.campaigns_quota > 1 ? 's' : ''} utilisée${stats.campaigns_used > 1 ? 's' : ''} ce mois-ci. Annoncez vos nouveautés à vos ${stats.customers} clients.`,
+            title: 'Campagne WhatsApp',
+            text: `${stats.campaigns_used} / ${stats.campaigns_quota} ce mois-ci · ${stats.customers} clients`,
             href: route('customers.index'), cta: 'Préparer',
         },
     ];
@@ -117,7 +119,7 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
             <div className="space-y-6 pb-12">
                 <PageHeader title="Marketing" sub="Vos chiffres des 30 derniers jours et les actions qui font vendre." />
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="Ventes (30 j)" value={fcfa(stats.revenue)} Icon={trend !== null && trend < 0 ? TrendingDown : TrendingUp} delay={0.03}
                         hint={trend === null || trend === undefined ? 'Pas de comparaison disponible' : `${trend >= 0 ? '+' : ''}${trend} % vs 30 jours précédents`} />
                     <Stat label="Commandes payées" value={`${stats.paid_orders ?? 0} / ${stats.orders ?? 0}`} hint="Payées sur passées" Icon={ShoppingBag} delay={0.06} />
@@ -125,20 +127,20 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
                     <Stat label="Panier moyen" value={fcfa(stats.average_basket)} Icon={Percent} delay={0.12} />
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
                     <Card delay={0.08}>
-                        <CardHeader title="Actions recommandées" sub="Classées par impact sur vos ventes." />
+                        <CardHeader title="Actions recommandées" />
                         <ul className="mt-5 space-y-2.5">{actions.map((a) => <Action key={a.title} {...a} />)}</ul>
                     </Card>
 
                     <div className="space-y-4">
                         <Card delay={0.1}>
-                            <CardHeader title="Partager ma boutique" sub="Le geste qui rapporte le plus : votre lien partout." />
+                            <CardHeader title="Partager ma boutique" />
                             <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#F6F5F1] p-3">
                                 <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-[#141412]">{shopLink.replace(/^https?:\/\//, '')}</span>
-                                <Button size="sm" onClick={copy}><Copy className="h-4 w-4" /> Copier</Button>
+                                <Button size="sm" onClick={copy} className="shrink-0" aria-label="Copier le lien"><Copy className="h-4 w-4" /><span className="hidden sm:inline">Copier</span></Button>
                             </div>
-                            <div className="mt-3 grid grid-cols-3 gap-2">
+                            <div className="mt-3 grid grid-cols-3 gap-2 [&>*]:px-2">
                                 <Button size="sm" href={`https://wa.me/?text=${encodeURIComponent(`Découvrez ma boutique : ${shopLink}`)}`} target="_blank" rel="noreferrer"><WhatsappIcon className="h-4 w-4 text-[#16A34A]" /> Statut</Button>
                                 <Button size="sm" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shopLink)}`} target="_blank" rel="noreferrer"><FacebookIcon className="h-4 w-4 text-[#1877F2]" /> Facebook</Button>
                                 <Button size="sm" onClick={copy}><TiktokIcon className="h-4 w-4" /> Bio</Button>
@@ -157,7 +159,7 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
                     </div>
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     <Card delay={0.12}>
                         <CardHeader title="Produits qui se vendent" sub="30 derniers jours" />
                         {topProducts.length ? (
@@ -166,8 +168,7 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
                                     <li key={p.product_title} className="flex items-center gap-3">
                                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-medium ${i === 0 ? 'bg-[#FFCC00]' : 'bg-[#F6F5F1] text-[#5F5E58]'}`}>{i + 1}</span>
                                         <span className="min-w-0 flex-1 truncate text-[14px] text-[#141412]">{p.product_title}</span>
-                                        <span className="text-[13px] text-[#8B8A83]">{p.qty} vendu{p.qty > 1 ? 's' : ''}</span>
-                                        <span className="w-28 text-right text-[14px] tabular-nums text-[#141412]">{fcfa(p.revenue)}</span>
+                                        <span className="shrink-0 text-right text-[14px] tabular-nums text-[#141412]">{fcfa(p.revenue)}<span className="block text-[12px] text-[#8B8A83]">{p.qty} vendu{p.qty > 1 ? 's' : ''}</span></span>
                                     </li>
                                 ))}
                             </ol>
@@ -175,7 +176,7 @@ export default function Index({ store, user, stats = {}, topProducts = [], marke
                     </Card>
 
                     <Card delay={0.14}>
-                        <CardHeader title="Mesure publicitaire" sub="Suivez les ventes générées par vos publicités Facebook, Instagram, TikTok et Google." action={!user.has_marketing && <Badge tone="brand">Pro</Badge>} />
+                        <CardHeader title="Mesure publicitaire" sub="Les ventes venues de vos publicités." action={!user.has_marketing && <Badge tone="brand">Pro</Badge>} />
                         {user.has_marketing ? (
                             <form onSubmit={save} className="mt-4 space-y-3">
                                 <Field label="Pixel Meta (Facebook / Instagram)" error={errors?.facebook_pixel_id}>

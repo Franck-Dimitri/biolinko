@@ -28,7 +28,7 @@ const ORDER_STATUS = {
 
 function Card({ children, className = '', delay = 0 }) {
     return (
-        <motion.section {...reveal(delay)} className={`rounded-3xl border border-black/[0.06] bg-white p-6 ${className}`}>
+        <motion.section {...reveal(delay)} className={`min-w-0 rounded-3xl border border-black/[0.06] bg-white p-4 sm:p-6 ${className}`}>
             {children}
         </motion.section>
     );
@@ -37,7 +37,7 @@ function Card({ children, className = '', delay = 0 }) {
 function CardHeader({ title, sub, href, linkLabel }) {
     return (
         <div className="flex items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
                 <h2 className="text-[17px] font-medium text-[#141412]">{title}</h2>
                 {sub && <p className="mt-0.5 text-[14px] text-[#8B8A83]">{sub}</p>}
             </div>
@@ -52,13 +52,13 @@ function CardHeader({ title, sub, href, linkLabel }) {
 
 function Metric({ label, value, hint, Icon, href, delay }) {
     const body = (
-        <motion.div {...reveal(delay)} className="group h-full rounded-3xl border border-black/[0.06] bg-white p-5 transition-colors hover:border-black/15">
-            <div className="flex items-center justify-between text-[14px] text-[#5F5E58]">
+        <motion.div {...reveal(delay)} className="group h-full min-w-0 rounded-2xl border border-black/[0.06] bg-white p-3.5 sm:rounded-3xl sm:p-5 transition-colors hover:border-black/15">
+            <div className="flex items-center justify-between gap-2 text-[13px] text-[#5F5E58] sm:text-[14px]">
                 {label}
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F6F5F1] text-[#141412]"><Icon className="h-4 w-4" /></span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8 sm:rounded-xl bg-[#F6F5F1] text-[#141412]"><Icon className="h-4 w-4" /></span>
             </div>
-            <p className="mt-4 text-[26px] font-medium tracking-[-0.02em] tabular-nums text-[#141412]">{value}</p>
-            {hint && <p className="mt-1 text-[13px] text-[#8B8A83]">{hint}</p>}
+            <p className="mt-1.5 text-[18px] font-medium sm:mt-4 sm:text-[26px] tracking-[-0.02em] tabular-nums text-[#141412]">{value}</p>
+            {hint && <p className="mt-1 text-[12px] leading-snug text-[#8B8A83] sm:text-[13px]">{hint}</p>}
         </motion.div>
     );
     return href ? <Link href={href} className="block">{body}</Link> : body;
@@ -130,7 +130,7 @@ function Onboarding({ store, checklist, percent, productsCount }) {
     );
 }
 
-export default function Dashboard({ traffic = null, templateInvite = null, pilot = null, upgradeHint = null, totalNet = 0, store, wallet, productsCount, ordersCount, totalRevenue, recentOrders = [], setupChecklist, completionPercentage, analytics }) {
+export default function Dashboard({ toConfirmCount = 0, traffic = null, templateInvite = null, pilot = null, upgradeHint = null, totalNet = 0, store, wallet, productsCount, ordersCount, totalRevenue, recentOrders = [], setupChecklist, completionPercentage, analytics }) {
     const user = usePage().props.auth.user;
     const products = usePage().props.products || [];
     const dailySales = analytics?.dailySales || [];
@@ -153,24 +153,32 @@ export default function Dashboard({ traffic = null, templateInvite = null, pilot
                         </p>
                         <h1 className="mt-1 text-[30px] font-medium tracking-[-0.03em] text-[#141412]">{hello}, {(user?.name || '').split(' ')[0]}</h1>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link href={route('products.index')} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#141412] px-4 text-[14px] font-medium text-white hover:bg-[#2B2A26]">
-                            <Plus className="h-4 w-4" /> Ajouter un produit
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
+                        <Link href={route('products.index')} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#141412] px-3 sm:h-10 sm:px-4 text-[14px] font-medium text-white hover:bg-[#2B2A26]">
+                            <Plus className="h-4 w-4 shrink-0" /> <span className="sm:hidden">Produit</span><span className="hidden sm:inline">Ajouter un produit</span>
                         </Link>
                         {store && (
-                            <a href={storeUrl(store.slug)} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-[14px] font-medium text-[#141412] hover:border-black/30">
-                                <Eye className="h-4 w-4" /> Voir ma boutique
+                            <a href={storeUrl(store.slug)} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-black/10 bg-white px-3 text-[14px] font-medium text-[#141412] hover:border-black/30 sm:h-10 sm:px-4">
+                                <Eye className="h-4 w-4 shrink-0" /> Ma boutique
                             </a>
                         )}
                     </div>
                 </motion.div>
+
+                {/* Un client attend : avant toute autre information */}
+                {toConfirmCount > 0 && (
+                    <Link href={route('orders.index', { status: 'to_confirm' })} className="flex items-center justify-between gap-3 rounded-2xl bg-[#FFCC00] p-4 text-[#141412] hover:bg-[#F5C400] sm:rounded-3xl sm:p-5">
+                        <span className="min-w-0"><span className="block text-[15px] font-medium">{toConfirmCount} demande{toConfirmCount > 1 ? 's' : ''} à confirmer</span><span className="block text-[13.5px]">Un client attend votre réponse pour payer.</span></span>
+                        <ArrowRight className="h-5 w-5 shrink-0" />
+                    </Link>
+                )}
 
                 {/* Boutique encore sur l'apparence d'origine : invitation à essayer les templates de son activité */}
                 {templateInvite && (
                     <div className="flex flex-col gap-3 rounded-2xl border border-black/[0.08] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <p className="text-[15px] font-medium text-[#141412]">Nouveau : {templateInvite.count} templates pensés pour « {templateInvite.activity} »</p>
-                            <p className="text-[14px] text-[#5F5E58]">Essayez-les dans Ma boutique avec un aperçu en direct : rien ne change pour vos clients tant que vous ne publiez pas.</p>
+                            <p className="text-[14px] text-[#5F5E58]">Aperçu en direct, sans rien changer pour vos clients.</p>
                         </div>
                         <Link href={route('appearance.index', { onglet: 'templates' })} className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#141412] px-4 text-[14px] font-medium text-white">Essayer les templates</Link>
                     </div>
@@ -198,26 +206,26 @@ export default function Dashboard({ traffic = null, templateInvite = null, pilot
                 {!ready && store && <Onboarding store={store} checklist={setupChecklist} percent={completionPercentage} productsCount={productsCount} />}
 
                 {analytics?.pendingFollowupsCount > 0 && (
-                    <motion.div {...reveal(0.05)} className="flex flex-col justify-between gap-4 rounded-3xl border border-[#FFCC00]/50 bg-[#FFF8D6] p-5 sm:flex-row sm:items-center">
+                    <motion.div {...reveal(0.05)} className="flex items-center justify-between gap-3 rounded-2xl border border-[#FFCC00]/50 bg-[#FFF8D6] p-4 sm:rounded-3xl sm:p-5">
                         <div className="flex items-center gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FFCC00]"><MessageCircle className="h-5 w-5" /></span>
                             <div>
                                 <p className="text-[15px] font-medium text-[#141412]">
                                     {analytics.pendingFollowupsCount} commande{analytics.pendingFollowupsCount > 1 ? 's' : ''} en attente de paiement
                                 </p>
-                                <p className="text-[14px] text-[#5F5E58]">Relancez vos clients sur WhatsApp pour finaliser ces ventes.</p>
+                                <p className="hidden text-[14px] text-[#5F5E58] sm:block">Relancez vos clients sur WhatsApp pour finaliser ces ventes.</p>
                             </div>
                         </div>
                         <Link href={route('orders.index')} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#141412] px-4 text-[14px] font-medium text-white hover:bg-[#2B2A26]">
-                            Voir les commandes <ArrowRight className="h-4 w-4" />
+                            <span className="hidden sm:inline">Voir les commandes</span><span className="sm:hidden">Voir</span> <ArrowRight className="h-4 w-4" />
                         </Link>
                     </motion.div>
                 )}
 
                 {/* Indicateurs */}
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                     <Metric label="Chiffre d’affaires" value={fcfa(totalRevenue)} hint={totalRevenue > totalNet ? `${fcfa(totalNet)} pour vous après commission` : 'Total des ventes payées'} Icon={TrendingUp} delay={0.04} />
-                    <Metric label="Solde disponible" value={fcfa(wallet?.balance_available)} hint={Number(wallet?.balance_held) > 0 ? `+ ${fcfa(wallet.balance_held)} en attente du délai` : 'Retirable vers Mobile Money'} Icon={Wallet} href={route('seller.wallet.index')} delay={0.08} />
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+                     <Metric label="Chiffre d’affaires" value={fcfa(totalRevenue)} hint={totalRevenue > totalNet ? `${fcfa(totalNet)} après commission` : 'Total des ventes payées'} Icon={TrendingUp} delay={0.04} />
+                    <Metric label="Solde disponible" value={fcfa(wallet?.balance_available)} hint={Number(wallet?.balance_held) > 0 ? `+ ${fcfa(wallet.balance_held)} en attente` : 'Retirable vers Mobile Money'} Icon={Wallet} href={route('seller.wallet.index')} delay={0.08} />
                     <Metric label="Commandes" value={(ordersCount || 0).toLocaleString('fr-FR')} hint={analytics?.pendingFollowupsCount ? `${analytics.pendingFollowupsCount} en attente` : 'Toutes périodes'} Icon={PackageCheck} href={route('orders.index')} delay={0.12} />
                     <Metric label="Produits" value={(productsCount || 0).toLocaleString('fr-FR')} hint="Dans votre catalogue" Icon={ShoppingBag} href={route('products.index')} delay={0.16} />
                 </div>
@@ -279,7 +287,10 @@ export default function Dashboard({ traffic = null, templateInvite = null, pilot
                                                 </p>
                                             </div>
                                             <span className={`hidden shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline ${cls}`}>{label}</span>
-                                            <span className="w-28 shrink-0 text-right text-[14px] tabular-nums text-[#141412]">{fcfa(o.total_client)}</span>
+                                            <span className="shrink-0 text-right text-[14px] tabular-nums text-[#141412] sm:w-28">
+                                                {fcfa(o.total_client)}
+                                                <span className={`ml-auto mt-0.5 block w-fit rounded-full px-2 text-[11px] font-medium sm:hidden ${cls}`}>{label}</span>
+                                            </span>
                                         </li>
                                     );
                                 })}
@@ -315,7 +326,7 @@ export default function Dashboard({ traffic = null, templateInvite = null, pilot
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-[14px] text-[#141412]">{p.title}</span>
-                                            <span className={`text-[12px] ${p.example_of ? 'text-[#B45309]' : 'text-[#8B8A83]'}`}>{p.example_of ? 'Exemple · en brouillon' : !p.is_active ? 'Masqué' : p.fulfillment === 'made_to_order' ? 'Sur commande' : `Stock : ${p.stock}`}</span>
+                                            <span className={`text-[12px] ${p.example_of ? 'text-[#B45309]' : 'text-[#8B8A83]'}`}>{p.example_of ? 'Exemple · en brouillon' : !p.is_active ? 'Masqué' : p.fulfillment === 'made_to_order' ? 'Sur commande' : p.fulfillment === 'to_confirm' ? 'À confirmer' : `Stock : ${p.stock}`}</span>
                                         </span>
                                         <span className="shrink-0 text-[13px] tabular-nums text-[#141412]">{fcfa(p.promo_active ? p.promo_price : p.price_vendor)}</span>
                                     </li>
@@ -329,17 +340,17 @@ export default function Dashboard({ traffic = null, templateInvite = null, pilot
                 </div>
 
                 {/* Raccourcis */}
-                <motion.div {...reveal(0.2)} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <motion.div {...reveal(0.2)} className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                     {[
-                        [FileText, 'Créer une facture', route('seller.invoices.index')],
-                        [Wallet, 'Demander un retrait', route('seller.wallet.index')],
-                        [Palette, 'Personnaliser la boutique', route('appearance.index')],
-                        [ArrowUpRight, 'Voir mon abonnement', route('seller.subscriptions.index')],
+                        [FileText, 'Facture', route('seller.invoices.index')],
+                        [Wallet, 'Retrait', route('seller.wallet.index')],
+                        [Palette, 'Apparence', route('appearance.index')],
+                        [ArrowUpRight, 'Abonnement', route('seller.subscriptions.index')],
                     ].map(([Icon, label, href]) => (
-                        <Link key={label} href={href} className="group flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-4 text-[14px] text-[#141412] hover:border-black/20">
+                        <Link key={label} href={href} className="group flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-3 text-[14px] text-[#141412] hover:border-black/20 sm:p-4">
                             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6F5F1]"><Icon className="h-4 w-4" /></span>
                             {label}
-                            <ArrowRight className="ml-auto h-4 w-4 text-[#8B8A83] transition-transform group-hover:translate-x-0.5" />
+                            <ArrowRight className="ml-auto hidden h-4 w-4 text-[#8B8A83] sm:block transition-transform group-hover:translate-x-0.5" />
                         </Link>
                     ))}
                 </motion.div>

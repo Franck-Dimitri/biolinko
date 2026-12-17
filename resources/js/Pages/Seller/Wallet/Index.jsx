@@ -3,11 +3,10 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowDownLeft, Check, ArrowUpRight, Clock, Hourglass, Landmark, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Check, Clock, Hourglass, Landmark, ShieldCheck, ShoppingBag, TrendingUp, Truck, Wallet } from 'lucide-react';
 import { OperatorLogo } from '@/Components/Landing/Illustrations';
 import {
-    Badge, Button, Card, CardHeader, SubPage, Empty, Field, PageHeader, Stat, Tabs, dateTime, fcfa, fieldClass, reveal,
-} from '@/Components/Dashboard/UI';
+    Badge, Button, Card, CardHeader, SubPage, Empty, Field, PageHeader, Stat, Tabs, dateTime, fcfa, fieldClass, reveal, shortDate } from '@/Components/Dashboard/UI';
 import { EASE_OUT } from '@/Components/UI/Motion';
 import PasswordField from '@/Components/UI/PasswordField';
 import { currencySymbol } from '@/money';
@@ -146,16 +145,16 @@ function WithdrawalSetup({ verification, account, onPayout }) {
     const steps = [
         {
             done: verified,
-            title: 'Vérifier votre identité',
+            title: 'Votre identité',
             text: verification?.status === 'pending' ? 'Documents reçus : vérification sous 24 à 48 h.'
                 : verification?.status === 'rejected' ? `Documents refusés : ${verification.rejection_reason}`
-                    : 'Une pièce d’identité et un selfie, une seule fois.',
+                    : 'Pièce d’identité et selfie',
             action: !verified && verification?.status !== 'pending' && <Button size="sm" variant="primary" href={route('seller.verification.index')}>{verification?.status === 'rejected' ? 'Renvoyer' : 'Commencer'}</Button>,
         },
         {
             done: !!account?.phone,
-            title: 'Enregistrer votre numéro de retrait',
-            text: account?.phone ? `+${account.phone} · ${opLabel(account.operator)}` : 'Le numéro Mobile Money à votre nom qui recevra vos retraits.',
+            title: 'Numéro de retrait',
+            text: account?.phone ? `+${account.phone} · ${opLabel(account.operator)}` : 'Mobile Money à votre nom',
             action: !account?.phone && <Button size="sm" onClick={onPayout}>Ajouter</Button>,
         },
     ];
@@ -166,12 +165,12 @@ function WithdrawalSetup({ verification, account, onPayout }) {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFCC00]"><ShieldCheck className="h-5 w-5 text-[#141412]" /></span>
                 <div className="min-w-0">
                     <h2 className="text-[17px] font-medium text-[#141412]">Avant votre premier retrait</h2>
-                    <p className="mt-1 text-[14px] text-[#5F5E58]">Ces deux étapes protègent vos clients et votre argent : sans elles, personne ne peut retirer depuis votre compte.</p>
+                    <p className="mt-1 text-[14px] text-[#5F5E58]">Deux étapes, une seule fois.</p>
                 </div>
             </div>
             <ol className="mt-4 space-y-2">
                 {steps.map((x, i) => (
-                    <li key={x.title} className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 ${x.done ? 'bg-[#F0FDF4]' : 'bg-[#F6F5F1]'}`}>
+                    <li key={x.title} className={`flex items-center justify-between gap-3 rounded-2xl p-3 ${x.done ? 'bg-[#F0FDF4]' : 'bg-[#F6F5F1]'}`}>
                         <span className="flex min-w-0 items-center gap-3">
                             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-medium ${x.done ? 'bg-[#16A34A] text-white' : 'bg-[#141412] text-white'}`}>
                                 {x.done ? <Check className="h-4 w-4" /> : i + 1}
@@ -196,6 +195,8 @@ export default function Index({ ledger = [], monthly = [], pendingWithdrawals = 
     const ready = verification?.status === 'approved' && !!payoutAccount?.phone;
     const pending = payoutAccount?.pending;
     const [filter, setFilter] = useState('all');
+    const [allHeld, setAllHeld] = useState(false);
+    const [allRows, setAllRows] = useState(false);
     const available = metrics?.available_balance || 0;
     const min = metrics?.min_withdrawal || 1000;
     const max = Math.max(...monthly.map((m) => m.total), 1);
@@ -222,19 +223,19 @@ export default function Index({ ledger = [], monthly = [], pendingWithdrawals = 
 
                 <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
                     {/* Solde */}
-                    <motion.section {...reveal()} className="relative overflow-hidden rounded-3xl bg-[#141412] p-7 text-white">
+                    <motion.section {...reveal()} className="relative overflow-hidden rounded-3xl bg-[#141412] p-5 text-white sm:p-7">
                         <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#FFCC00]/20 blur-3xl" />
                         <p className="relative text-[14px] text-white/60">Solde disponible</p>
-                        <p className="relative mt-2 text-[40px] font-medium tracking-[-0.03em] tabular-nums">{fcfa(available)}</p>
+                        <p className="relative mt-1 text-[32px] font-medium sm:mt-2 sm:text-[40px] tracking-[-0.03em] tabular-nums">{fcfa(available)}</p>
                         <div className="relative mt-6 flex flex-wrap items-center gap-3">
                             <Button variant="primary" size="lg" onClick={() => setOpen(true)} disabled={available < min || !ready}>
                                 <ArrowUpRight className="h-4 w-4" /> Retirer
                             </Button>
-                            {!ready ? <span className="text-[13px] text-white/55">Terminez les étapes ci-dessus pour retirer</span>
+                            {!ready ? <span className="text-[13px] text-white/55">Terminez les étapes ci-dessus</span>
                                 : available < min && <span className="text-[13px] text-white/55">Retrait possible dès {fcfa(min)}</span>}
                         </div>
                         <div className="relative mt-6 space-y-1.5 text-[14px] text-white/70">
-                            {(metrics?.held_balance || 0) > 0 && <p className="flex items-center gap-2"><Hourglass className="h-4 w-4" /> {fcfa(metrics.held_balance)} en attente de disponibilité</p>}
+                            {(metrics?.held_balance || 0) > 0 && <p className="flex items-center gap-2"><Hourglass className="h-4 w-4" /> {fcfa(metrics.held_balance)} en attente</p>}
                             {(metrics?.pending_balance || 0) > 0 && <p className="flex items-center gap-2"><Clock className="h-4 w-4" /> {fcfa(metrics.pending_balance)} en cours de retrait</p>}
                         </div>
                     </motion.section>
@@ -255,7 +256,7 @@ export default function Index({ ledger = [], monthly = [], pendingWithdrawals = 
                     </Card>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                      <Stat label="Revenus cumulés" value={fcfa(metrics?.lifetime_earnings)} hint={(metrics?.commission_paid || 0) > 0 ? `Commissions Biolinko déduites : ${fcfa(metrics.commission_paid)}` : 'Ventes en ligne payées'} Icon={TrendingUp} delay={0.08} />
                     <Stat label="Déjà retiré" value={fcfa(metrics?.total_withdrawals)} Icon={Landmark} delay={0.1} />
                     <Stat label="En cours de retrait" value={fcfa(metrics?.pending_balance)} hint={`${pendingWithdrawals.length} demande${pendingWithdrawals.length > 1 ? 's' : ''}`} Icon={Clock} delay={0.12} />
@@ -263,32 +264,35 @@ export default function Index({ ledger = [], monthly = [], pendingWithdrawals = 
 
                 {/* Délai de sécurité : ventes bientôt retirables */}
                 <Card delay={0.1}>
-                    <div className="flex items-start gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F6F5F1]"><ShieldCheck className="h-5 w-5 text-[#141412]" /></span>
-                        <div className="min-w-0">
-                            <h2 className="text-[17px] font-medium text-[#141412]">Argent en attente</h2>
-                            <p className="mt-1 text-[14px] text-[#5F5E58]">
-                                Pour protéger vos clients, l’argent d’une vente devient retirable une fois la commande reçue : dès que le client confirme la réception,
-                                ou <strong className="font-medium text-[#141412]">{protection?.after_delivery_days ?? 3} jours</strong> après que vous l’avez marquée « Livrée ».
-                                Sans livraison marquée, au plus tard {protection?.max_days ?? 14} jours après le paiement.
-                            </p>
-                        </div>
-                    </div>
+                    <h2 className="text-[17px] font-medium text-[#141412]">Argent en attente</h2>
+                    {/* Le délai en images plutôt qu'en paragraphe */}
+                    <ol className="mt-4 grid grid-cols-3 gap-1 text-center" aria-label="Quand l’argent devient retirable">
+                        {[[ShoppingBag, 'Client paie', 'Argent protégé'], [Truck, 'Vous livrez', 'Marquez « Livrée »'], [Wallet, 'Retirable', `${protection?.after_delivery_days ?? 3} jours après, ou dès réception confirmée`]].map(([Icon, title, text], i) => (
+                            <li key={title} className="relative">
+                                {i > 0 && <span aria-hidden className="absolute right-1/2 top-5 h-px w-full bg-black/10" />}
+                                <span className={`relative mx-auto flex h-10 w-10 items-center justify-center rounded-full ${i === 2 ? 'bg-[#FFCC00]' : 'bg-[#F2F1EC]'}`}><Icon className="h-[18px] w-[18px]" /></span>
+                                <span className="mt-2 block text-[13px] font-medium text-[#141412]">{title}</span>
+                                <span className="block px-1 text-[12px] leading-snug text-[#8B8A83]">{text}</span>
+                            </li>
+                        ))}
+                    </ol>
+                    <p className="mt-3 text-center text-[12px] text-[#8B8A83]">Au plus tard {protection?.max_days ?? 14} jours après le paiement.</p>
                     {heldSales.length > 0 ? (
                         <ul className="mt-4 divide-y divide-black/[0.05] rounded-2xl border border-black/[0.06]">
-                            {heldSales.map((h) => (
+                            {heldSales.slice(0, allHeld ? undefined : 4).map((h) => (
                                 <li key={h.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
                                     <span className="min-w-0">
-                                        <span className="block truncate text-[#141412]">{h.customer_name} · <span className="font-mono text-[13px]">{h.tracking_code}</span></span>
+                                        <span className="block truncate text-[#141412]">{h.customer_name}<span className="hidden font-mono text-[13px] sm:inline"> · {h.tracking_code}</span></span>
                                         <span className={`flex items-center gap-1.5 text-[13px] ${h.frozen ? 'text-[#B45309]' : 'text-[#8B8A83]'}`}>
-                                            {h.frozen ? <><AlertTriangle className="h-3.5 w-3.5" /> Signalée par le client, en attente de règlement</>
-                                                : h.delivered ? <>Livrée · disponible le {dateTime(h.available_at)}</>
-                                                    : <>À marquer « Livrée » une fois livrée · au plus tard le {dateTime(h.available_at)}</>}
+                                            {h.frozen ? <><AlertTriangle className="h-3.5 w-3.5" /> Signalée par le client</>
+                                                : h.delivered ? <>Disponible le {shortDate(h.available_at)}</>
+                                                    : <>À livrer · au plus tard le {shortDate(h.available_at)}</>}
                                         </span>
                                     </span>
                                     <span className="shrink-0 tabular-nums text-[#141412]">{fcfa(h.amount)}</span>
                                 </li>
                             ))}
+                            {heldSales.length > 4 && <li><button type="button" onClick={() => setAllHeld((v) => !v)} className="h-11 w-full text-[14px] text-[#5F5E58] hover:text-[#141412]">{allHeld ? 'Réduire' : `Voir les ${heldSales.length} ventes`}</button></li>}
                         </ul>
                     ) : <p className="mt-4 text-[14px] text-[#8B8A83]">Aucune vente en attente : tout votre argent est disponible.</p>}
                 </Card>
@@ -300,25 +304,26 @@ export default function Index({ ledger = [], monthly = [], pendingWithdrawals = 
                     </div>
                     {rows.length ? (
                         <ul className="divide-y divide-black/[0.05]">
-                            {rows.map((l) => {
+                            {rows.slice(0, allRows ? undefined : 8).map((l) => {
                                 const credit = l.amount > 0;
                                 const [label, tone] = STATUS[l.status] || STATUS.completed;
                                 return (
-                                    <li key={l.id} className="flex items-center gap-4 px-5 py-3.5">
+                                    <li key={l.id} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
                                         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${credit ? 'bg-[#FFF6CC]' : 'bg-[#F2F1EC]'}`}>
                                             {credit ? <ArrowDownLeft className="h-4 w-4 text-[#141412]" /> : <ArrowUpRight className="h-4 w-4 text-[#141412]" />}
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-[15px] text-[#141412]">{l.label}</span>
-                                            <span className="text-[13px] text-[#8B8A83]">{l.detail} · {dateTime(l.date)}</span>
+                                            <span className="text-[13px] text-[#8B8A83]"><span className="hidden sm:inline">{l.detail} · {dateTime(l.date)}</span><span className="sm:hidden">{shortDate(l.date)}</span></span>
                                         </span>
                                         {!credit && <Badge tone={tone}>{label}</Badge>}
-                                        <span className={`w-32 shrink-0 text-right text-[15px] tabular-nums ${credit ? 'text-[#15803D]' : 'text-[#141412]'}`}>
+                                        <span className={`shrink-0 text-right text-[14px] sm:w-32 sm:text-[15px] tabular-nums ${credit ? 'text-[#15803D]' : 'text-[#141412]'}`}>
                                             {credit ? '+' : '−'}{fcfa(Math.abs(l.amount))}
                                         </span>
                                     </li>
                                 );
                             })}
+                            {rows.length > 8 && <li><button type="button" onClick={() => setAllRows((v) => !v)} className="h-12 w-full text-[14px] text-[#5F5E58] hover:text-[#141412]">{allRows ? 'Réduire' : `Voir les ${rows.length} mouvements`}</button></li>}
                         </ul>
                     ) : (
                         <div className="p-4"><Empty Icon={Wallet} title="Aucun mouvement" text="Vos ventes payées en ligne apparaîtront ici et créditeront votre solde." /></div>

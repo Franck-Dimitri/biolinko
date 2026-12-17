@@ -29,7 +29,7 @@ function Preview({ template, name, city }) {
     });
     if (!template) return null;
     return (
-        <div className="relative mx-auto overflow-hidden rounded-[34px] border-[7px] border-[#141412] bg-[#141412] shadow-[0_30px_60px_-30px_rgba(20,20,10,0.5)]" style={{ width: 390 * 0.78 + 14, height: 780 * 0.78 + 14 }}>
+        <div className="relative mx-auto max-w-full overflow-hidden rounded-[34px] border-[7px] border-[#141412] bg-[#141412] shadow-[0_30px_60px_-30px_rgba(20,20,10,0.5)]" style={{ width: 390 * 0.78 + 14, height: 780 * 0.78 + 14 }}>
             <iframe ref={frame} key={template} src={`${route('site.templates.show', template)}?apercu=1`} title="Aperçu de votre boutique" tabIndex={-1}
                 className="pointer-events-none origin-top-left rounded-[27px] bg-white" style={{ width: 390, height: 780, transform: 'scale(0.78)' }} onLoad={send} />
         </div>

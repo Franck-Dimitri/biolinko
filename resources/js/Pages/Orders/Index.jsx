@@ -3,7 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowRight, CalendarClock, Clock, Copy, Download, FileText, MapPin, PackageCheck, Phone, ShoppingBag, Truck, Wallet, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarClock, Check, Clock, Copy, Download, FileText, MapPin, PackageCheck, Phone, ShoppingBag, Truck, Wallet, X } from 'lucide-react';
 import ExportSalesModal from '@/Components/Dashboard/ExportSalesModal';
 import RefundBox from '@/Components/Dashboard/RefundBox';
 import { WhatsappIcon } from '@/Components/UI/BrandIcons';
@@ -30,7 +30,8 @@ function whatsappLink(order, store) {
     const phone = waNumber(order.customer_whatsapp || order.customer_phone, store?.country);
     const track = `${window.location.origin}/track/${order.tracking_code}`;
     const hello = `Bonjour ${order.customer_name}, c’est ${store.name}.`;
-    const text = {
+    const asked = { confirmed: `${hello} Bonne nouvelle, votre commande est disponible. Vous pouvez la payer ici : ${track}`, refused: `${hello} Désolé, l’article demandé n’est pas disponible en ce moment. Vous n’avez rien payé.` }[order.payment_status === 'paid' ? null : order.availability];
+    const text = asked || {
         pending: `${hello} Votre commande ${order.tracking_code} n’est pas encore payée. Vous pouvez la régler ici : ${track}`,
         paid: `${hello} Votre paiement pour la commande ${order.tracking_code} est bien reçu, nous la préparons. Suivi : ${track}`,
         in_delivery: `${hello} Votre commande ${order.tracking_code} est en cours de livraison. Suivi : ${track}`,
@@ -105,6 +106,42 @@ function FundsLine({ order }) {
     );
 }
 
+/** Article « à confirmer » : deux boutons après l'appel au fournisseur, puis un message au client en un toucher. */
+function AvailabilityBlock({ order: initial, store }) {
+    const [busy, setBusy] = useState(false);
+    // La demande quitte l'onglet « À confirmer » une fois traitée : la réponse est gardée ici pour prévenir le client
+    const [answered, setAnswered] = useState(null);
+    const order = answered && initial.availability === 'requested' ? { ...initial, ...answered } : initial;
+    const { errors } = usePage().props;
+    if (!order.availability || order.payment_status === 'paid' || order.availability === 'expired') return null;
+    const answer = (available) => {
+        setBusy(true);
+        router.patch(route('orders.availability', order.id), { available }, {
+            preserveScroll: true, preserveState: true, onFinish: () => setBusy(false),
+            onSuccess: () => setAnswered({ availability: available ? 'confirmed' : 'refused', availability_until: new Date(Date.now() + 24 * 3600000).toISOString() }),
+        });
+    };
+    if (order.availability !== 'requested') {
+        return (
+            <section className={`rounded-2xl p-4 ${order.availability === 'confirmed' ? 'bg-[#F0FDF4]' : 'bg-[#F6F5F1]'}`}>
+                <p className="text-[15px] font-medium text-[#141412]">{order.availability === 'confirmed' ? `Disponible : à payer avant le ${dateTime(order.availability_until)}` : 'Indisponible : le client n’a rien payé'}</p>
+                <Button className="mt-3 h-11 w-full sm:w-auto" variant="primary" href={whatsappLink(order, store)} target="_blank" rel="noreferrer"><WhatsappIcon className="h-4 w-4" /> Prévenir le client</Button>
+            </section>
+        );
+    }
+    return (
+        <section className="rounded-2xl border border-[#FFCC00]/60 bg-[#FFFBEA] p-4">
+            <p className="text-[16px] font-medium text-[#141412]">Est-ce disponible ?</p>
+            <p className="mt-0.5 text-[13.5px] text-[#5F5E58]">Le client paie seulement si vous confirmez. Répondez avant le {dateTime(order.availability_until)}.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="primary" className="h-12 !px-2" disabled={busy} onClick={() => answer(true)}>Disponible</Button>
+                <Button className="h-12 !px-2" disabled={busy} onClick={() => answer(false)}>Indisponible</Button>
+            </div>
+            {errors?.status && <p className="mt-2 text-[13px] text-[#B91C1C]">{errors.status}</p>}
+        </section>
+    );
+}
+
 function OrderPanel({ order, store, onClose }) {
     const [busy, setBusy] = useState(false);
     if (!order) return null;
@@ -129,8 +166,9 @@ function OrderPanel({ order, store, onClose }) {
     return (
         <SubPage onClose={onClose} backLabel="Retour aux commandes" width="max-w-4xl" title={`Commande ${order.tracking_code}`}
             sub={`${order.customer_name} · ${fcfa(order.total_client)}`}>
-                <div className="mb-6 flex flex-wrap items-center gap-2"><OrderStatus status={order.status} />{order.is_manual ? <Badge>Facture manuelle</Badge> : null}</div>
+                <div className="mb-6 flex flex-wrap items-center gap-2">{order.availability === 'requested' && order.status === 'pending' ? <Badge tone="brand">À confirmer</Badge> : <OrderStatus status={order.status} />}{order.is_manual ? <Badge>Facture manuelle</Badge> : null}</div>
                 <div className="space-y-6">
+                    <AvailabilityBlock order={order} store={store} />
                     <ReportBlock order={order} />
                     <FundsLine order={order} />
                     {order.status !== 'cancelled' && order.status !== 'failed' && (
@@ -140,7 +178,7 @@ function OrderPanel({ order, store, onClose }) {
                                 return (
                                     <li key={key} className="text-center">
                                         <span className={`mx-auto block h-1.5 rounded-full ${done ? 'bg-[#FFCC00]' : 'bg-[#F2F1EC]'}`} />
-                                        <span className={`mt-2 block text-[12px] ${done ? 'text-[#141412]' : 'text-[#8B8A83]'}`}>{label}</span>
+                                        <span className={`mt-2 block px-0.5 text-[11px] leading-tight sm:text-[12px] ${done ? 'text-[#141412]' : 'text-[#8B8A83]'}`}>{label}</span>
                                     </li>
                                 );
                             })}
@@ -237,7 +275,10 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
     const [search, setSearch] = useState(filters?.search || '');
     const tab = filters?.status || 'all';
     const first = useRef(true);
-    const selected = list.find((o) => o.id === selectedId) || null;
+    const kept = useRef(null);
+    const found = list.find((o) => o.id === selectedId);
+    if (found) kept.current = found;
+    const selected = !selectedId ? null : found || (kept.current?.id === selectedId ? kept.current : null);
     const { errors } = usePage().props;
 
     // Recherche côté serveur, avec un léger délai pendant la frappe
@@ -263,7 +304,7 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
                     actions={<Button onClick={() => setShowExport(true)}><Download className="h-4 w-4" /> Exporter{!canExportSales && <Badge className="ml-1">Business</Badge>}</Button>}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                     <Stat label="À livrer" value={metrics?.toDeliverOrdersCount ?? 0} hint="Payées, en attente d’expédition" Icon={Truck} accent={(metrics?.toDeliverOrdersCount ?? 0) > 0} delay={0.03} />
                     <Stat label="Livrées" value={metrics?.deliveredOrdersCount ?? 0} Icon={PackageCheck} delay={0.06} />
                     <Stat label="Non payées" value={metrics?.abandonedOrdersCount ?? 0} hint="En attente ou annulées" Icon={ShoppingBag} delay={0.09} />
@@ -274,6 +315,7 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
                     <div className="flex flex-col gap-3 border-b border-black/[0.06] p-4 lg:flex-row lg:items-center lg:justify-between">
                         <Tabs id="orders" value={tab} onChange={changeTab} tabs={[
                             ['all', 'Toutes', metrics?.totalOrdersCount],
+                            ...(metrics?.toConfirmCount || tab === 'to_confirm' ? [['to_confirm', 'À confirmer', metrics.toConfirmCount]] : []),
                             ['to_deliver', 'À livrer', metrics?.toDeliverOrdersCount],
                             ['delivered', 'Livrées'],
                             ['pending', 'Non payées'],
@@ -283,29 +325,29 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
                     </div>
 
                     {list.length ? (
-                        <Table head={[['Commande'], ['Client'], ['Date'], ['Montant', 'text-right'], ['Statut'], ['', 'w-10']]}>
+                        <Table stack head={[['Commande'], ['Client'], ['Date'], ['Montant', 'text-right'], ['Statut'], ['', 'w-10']]}>
                             {list.map((o) => (
                                 <tr key={o.id} onClick={() => setSelectedId(o.id)} className="cursor-pointer transition-colors hover:bg-[#FAFAF8]">
-                                    <td className="px-4 py-3.5">
-                                        <span className="block font-mono text-[13px] text-[#141412]">{o.tracking_code}</span>
+                                    <td className="px-4 py-3.5 max-sm:order-3">
+                                        <span className="hidden font-mono text-[13px] text-[#141412] sm:block">{o.tracking_code}</span>
                                         {o.parent && <span className="block text-[12px] text-[#B45309]">Ajout à livrer avec {o.parent.tracking_code}</span>}
                                         {o.recurring_basket_id && <span className="block text-[12px] text-[#15803D]">Panier de la semaine</span>}
                                         {o.paid_addons_count > 0 && <span className="block text-[12px] text-[#B45309]">+ {o.paid_addons_count} ajout{o.paid_addons_count > 1 ? 's' : ''} à livrer avec</span>}
                                         <span className="block max-w-[220px] truncate text-[13px] text-[#8B8A83]">{(o.items || []).map((i) => i.product_title).join(', ')}</span>
                                     </td>
-                                    <td className="px-4 py-3.5">
-                                        <span className="block text-[#141412]">{o.customer_name}</span>
-                                        <span className="text-[13px] text-[#8B8A83]">{o.city}</span>
+                                    <td className="px-4 py-3.5 max-sm:order-1">
+                                        <span className="block truncate text-[#141412] max-sm:font-medium">{o.customer_name}</span>
+                                        <span className="hidden text-[13px] text-[#8B8A83] sm:inline">{o.city}</span>
                                     </td>
-                                    <td className="px-4 py-3.5 text-[#5F5E58]">{shortDate(o.created_at)}</td>
-                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412]">{fcfa(o.total_client)}</td>
-                                    <td className="px-4 py-3.5">
-                                        <span className="flex flex-wrap items-center gap-1.5">
-                                            <OrderStatus status={o.status} />
+                                    <td className="hidden px-4 py-3.5 text-[#5F5E58] sm:table-cell">{shortDate(o.created_at)}</td>
+                                    <td className="px-4 py-3.5 text-right tabular-nums text-[#141412] max-sm:order-2 max-sm:font-medium">{fcfa(o.total_client)}</td>
+                                    <td className="px-4 py-3.5 max-sm:order-4">
+                                        <span className="flex flex-wrap items-center justify-end gap-1.5 sm:justify-start">
+                                            {o.availability === 'requested' && o.status === 'pending' ? <Badge tone="brand">À confirmer</Badge> : <OrderStatus status={o.status} />}
                                             {o.report && ['open', 'answered'].includes(o.report.status) && <Badge tone="warning">Signalée</Badge>}
                                         </span>
                                     </td>
-                                    <td className="px-4 py-3.5 text-[#8B8A83]"><ArrowRight className="h-4 w-4" /></td>
+                                    <td className="hidden px-4 py-3.5 text-[#8B8A83] sm:table-cell"><ArrowRight className="h-4 w-4" /></td>
                                 </tr>
                             ))}
                         </Table>
@@ -319,7 +361,7 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
                     {orders?.links?.length > 3 && (
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] px-4 py-3 text-[14px]">
                             <span className="text-[#8B8A83]">{orders.from}–{orders.to} sur {orders.total}</span>
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                                 {orders.links.map((l, i) => (
                                     <Link key={i} href={l.url || '#'} preserveScroll preserveState disabled={!l.url}
                                         className={`flex h-9 min-w-9 items-center justify-center rounded-full px-3 ${l.active ? 'bg-[#141412] text-white' : l.url ? 'text-[#141412] hover:bg-black/5' : 'pointer-events-none text-[#8B8A83]'}`}

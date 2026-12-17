@@ -24,22 +24,24 @@ function ToolCard({ tool, index }) {
 
     return (
         <motion.article {...reveal(Math.min(index, 8) * 0.03)}
-            className={`flex flex-col rounded-3xl border bg-white p-5 ${tool.status === 'available' ? 'border-[#FFCC00]/60' : 'border-black/[0.06]'}`}>
-            <div className="flex items-start justify-between gap-3">
-                <span className={dim ? 'opacity-50' : ''}>
-                    {tool.logo
-                        ? <OperatorLogo op={tool.logo} className="h-11 w-11" />
-                        : <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F6F5F1]"><Icon className="h-5 w-5 text-[#141412]" /></span>}
-                </span>
-                <Badge tone={tone}>{tool.status === 'locked' && <Lock className="h-3 w-3" />}{label}</Badge>
-            </div>
-            <h3 className={`mt-4 text-[16px] font-medium ${dim ? 'text-[#5F5E58]' : 'text-[#141412]'}`}>{tool.name}</h3>
-            <p className="mt-1 flex-1 text-[14px] leading-relaxed text-[#5F5E58]">{tool.description}</p>
-            <div className="mt-4 flex items-center justify-between gap-2 border-t border-black/[0.05] pt-4">
-                <span className="text-[13px] text-[#8B8A83]">{tool.category} · {PLAN_LABEL[tool.plan]}{tool.plan !== 'starter' ? ' et plus' : ''}</span>
-                {tool.status === 'locked' && <Button size="sm" variant="primary" href={route('seller.subscriptions.index', { plan: tool.plan })}>Débloquer</Button>}
-                {tool.status === 'available' && tool.route && <Button size="sm" variant="primary" href={route(tool.route)}>Configurer</Button>}
-                {['connected', 'included'].includes(tool.status) && tool.route && <Button size="sm" href={route(tool.route)}>Ouvrir</Button>}
+            className={`flex gap-3 rounded-2xl border bg-white p-4 sm:flex-col sm:rounded-3xl sm:p-5 ${tool.status === 'available' ? 'border-[#FFCC00]/60' : 'border-black/[0.06]'}`}>
+            <span className={`shrink-0 ${dim ? 'opacity-50' : ''}`}>
+                {tool.logo
+                    ? <OperatorLogo op={tool.logo} className="h-11 w-11" />
+                    : <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F6F5F1]"><Icon className="h-5 w-5 text-[#141412]" /></span>}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <h3 className={`text-[15px] font-medium sm:text-[16px] ${dim ? 'text-[#5F5E58]' : 'text-[#141412]'}`}>{tool.name}</h3>
+                    <Badge tone={tone}>{tool.status === 'locked' && <Lock className="h-3 w-3" />}{label}</Badge>
+                </div>
+                <p className="mt-1 line-clamp-2 flex-1 text-[13.5px] leading-snug text-[#5F5E58] sm:line-clamp-none sm:text-[14px]">{tool.description}</p>
+                <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-4 sm:border-t sm:border-black/[0.05] sm:pt-4 max-sm:empty:hidden">
+                    <span className="hidden text-[13px] text-[#8B8A83] sm:inline">{tool.category} · {PLAN_LABEL[tool.plan]}{tool.plan !== 'starter' ? ' et plus' : ''}</span>
+                    {tool.status === 'locked' && <Button size="sm" variant="primary" href={route('seller.subscriptions.index', { plan: tool.plan })}>Débloquer</Button>}
+                    {tool.status === 'available' && tool.route && <Button size="sm" variant="primary" href={route(tool.route)}>Configurer</Button>}
+                    {['connected', 'included'].includes(tool.status) && tool.route && <Button size="sm" href={route(tool.route)}>Ouvrir</Button>}
+                </div>
             </div>
         </motion.article>
     );
@@ -66,7 +68,7 @@ export default function Index({ plan, tools = [] }) {
                     ['available', 'À activer', tools.filter((t) => ['available', 'locked'].includes(t.status)).length],
                     ['soon', 'Bientôt', tools.filter((t) => t.status === 'soon').length],
                 ]} />
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                     {shown.map((t, i) => <ToolCard key={t.id} tool={t} index={i} />)}
                 </div>
             </div>
