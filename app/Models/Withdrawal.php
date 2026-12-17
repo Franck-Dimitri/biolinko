@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Push;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,7 +61,7 @@ class Withdrawal extends Model
      */
     public function settle(bool $success, ?string $transactionId = null): bool
     {
-        return DB::transaction(function () use ($success, $transactionId) {
+        $settled = DB::transaction(function () use ($success, $transactionId) {
             $w = static::whereKey($this->id)->lockForUpdate()->first();
             if (! $w || in_array($w->status, ['completed', 'rejected'], true)) {
                 return false;
@@ -83,5 +84,10 @@ class Withdrawal extends Model
 
             return true;
         });
+        if ($settled) {
+            Push::withdrawalSettled($this, $success);
+        }
+
+        return $settled;
     }
 }

@@ -7,6 +7,7 @@ use App\Services\Sales\RecurringBaskets;
 use App\Services\Whatsapp\WhatsappGatewayService;
 use App\Support\PilotOffer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Support\Push;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -254,6 +255,7 @@ class Order extends Model
         return $paid;
     }
 
+            Push::orderPaid($this);
     /**
      * Ventes réellement encaissées, quel que soit leur avancement (payée, en livraison, livrée).
      * Seule définition à utiliser pour les chiffres d'affaires.
@@ -354,7 +356,7 @@ class Order extends Model
      */
     public function releaseFunds(): bool
     {
-        return DB::transaction(function () {
+        $released = DB::transaction(function () {
             $order = static::whereKey($this->id)->lockForUpdate()->first();
             if (! $order || $order->payment_status !== 'paid' || $order->funds_released_at) {
                 return false;
@@ -377,6 +379,11 @@ class Order extends Model
     /** Jours pendant lesquels une commande non payée peut encore être payée (relance du vendeur). */
     public const RECOVERABLE_DAYS = 7;
 
+        if ($released) {
+            Push::fundsReleased($this->refresh());
+        }
+
+        return $released;
     /**
      * Panier récupérable : commande en ligne jamais payée (en attente ou paiement échoué/expiré),
      * récente, et pas annulée par le vendeur.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SellerVerification;
+use App\Support\Push;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -57,6 +58,8 @@ class AdminVerificationController extends Controller
     {
         $verification->update(['status' => 'approved', 'rejection_reason' => null, 'reviewed_at' => now(), 'reviewed_by' => $request->user()->id]);
 
+        Push::identityReviewed($verification);
+
         return back()->with('message', "Identité de {$verification->full_name} validée.");
     }
 
@@ -70,6 +73,8 @@ class AdminVerificationController extends Controller
             'status' => 'rejected', 'rejection_reason' => $validated['reason'], 'reviewed_at' => now(), 'reviewed_by' => $request->user()->id,
             'id_front_path' => '', 'id_back_path' => null, 'selfie_path' => '',
         ]);
+
+        Push::identityReviewed($verification);
 
         return back()->with('message', 'Vérification refusée : le vendeur peut envoyer de nouveaux documents.');
     }
