@@ -4,12 +4,13 @@ import AuthShell, { fieldClass, labelClass, primaryButtonClass } from '@/Layouts
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import PasswordField from '@/Components/UI/PasswordField';
+import { isStandalone } from '@/pwa';
 
 export default function Login({ status, canResetPassword, intendedPlan = null }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
-        remember: false,
+        remember: isStandalone(), // application installée : on reste connecté d'office
     });
 
     const submit = (e) => {
