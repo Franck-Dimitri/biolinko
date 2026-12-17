@@ -1,4 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
+import { toastErrors } from '@/Components/UI/toastErrors';
+import { Link, usePage, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { DashboardSkeleton, useSlowNavigation } from '@/Components/UI/Skeleton';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -231,8 +232,11 @@ export default function AuthenticatedLayout({ header, children }) {
         if (flash?.message) toast.success(flash.message);
         if (flash?.success) toast.success(flash.success);
         if (flash?.warning) toast.warning(flash.warning);
-        if (flash?.error) toast.error(flash.error);
+        if (flash?.error) toast.error(flash.error, { id: 'form-errors' });
     }, [flash]);
+
+    // Formulaire refusé : une notification courte, partout dans l'espace vendeur et l'administration
+    useEffect(() => router.on('error', (e) => toastErrors(e.detail.errors)), []);
 
     return (
         <div className="min-h-screen bg-[#FAFAF8] font-poppins text-[#141412] antialiased">

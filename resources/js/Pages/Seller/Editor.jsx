@@ -163,7 +163,7 @@ function InfoPanel({ info, activities, onSaved, bind, onDirty }) {
         form.post(route('appearance.update'), {
             forceFormData: true, preserveScroll: true, preserveState: true,
             onSuccess: () => { setData((d) => ({ ...d, logo_file: null, banner_file: null })); form.setDefaults(); onSaved(); resolve(true); },
-            onError: () => { toast.error('Vérifiez les champs signalés dans l’onglet Infos.'); resolve(false); },
+            onError: () => { toast.error('Vérifiez les champs signalés dans l’onglet Infos.', { id: 'form-errors' }); resolve(false); },
         });
     });
     const dirtyInfo = form.isDirty || !!data.logo_file || !!data.banner_file;
@@ -368,7 +368,7 @@ export default function Editor({ store, info = {}, activities = {}, reviews = []
     const publish = () => router.post(route('seller.editor.publish'), { design: draft }, {
         preserveScroll: true, preserveState: true,
         onSuccess: () => toast.success('Votre vitrine est publiée'),
-        onError: (e) => toast.error(Object.values(e)[0] || 'Publication impossible.'),
+        onError: (e) => toast.error(Object.values(e)[0] || 'Publication impossible.', { id: 'form-errors' }),
     });
     const reset = () => { if (published && window.confirm('Revenir à la version en ligne ? Les modifications non publiées seront perdues.')) setDraft(clone(published)); };
     const restore = (v) => {

@@ -351,8 +351,6 @@ function ProductEditor({ product, onClose, onAnother, limits, categories = [], s
                 </div>
             )}>
             <form id="product-form" onSubmit={submit} className="space-y-4">
-                {errors.title && errors.title.length > 60 && <div className="rounded-2xl bg-red-50 p-4 text-[14px] text-[#B91C1C]">{errors.title}</div>}
-
                 {/* L'essentiel */}
                 <div className="space-y-5 rounded-3xl border border-black/[0.06] bg-white p-4 sm:p-6">
                     <section aria-label="Photos">
@@ -390,7 +388,7 @@ function ProductEditor({ product, onClose, onAnother, limits, categories = [], s
                         {errors['images_files.0'] && <p className="mt-2 text-[13px] text-[#B91C1C]">{errors['images_files.0']}</p>}
                     </section>
 
-                    <Field label="Nom" error={errors.title && errors.title.length <= 60 ? errors.title : null}>
+                    <Field label="Nom" error={errors.title}>
                         <input required maxLength={255} value={data.title} onChange={(e) => setData('title', e.target.value)} placeholder={profile.name} className={fieldClass} />
                     </Field>
 

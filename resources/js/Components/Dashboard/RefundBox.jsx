@@ -29,7 +29,7 @@ export default function RefundBox({ order, endpoint, admin = false }) {
         post(endpoint, {
             preserveScroll: true,
             onSuccess: () => { reset(); setOpen(false); },
-            onError: (er) => toast.error(er.refund || er.amount || er.reason || 'Remboursement impossible.'),
+            onError: (er) => toast.error(er.refund || er.amount || er.reason || 'Remboursement impossible.', { id: 'form-errors' }),
         });
     };
 

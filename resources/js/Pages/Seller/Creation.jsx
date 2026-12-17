@@ -112,7 +112,7 @@ export default function Creation({ activities = [], store, initialTemplate = nul
         e.preventDefault();
         setBusy(true);
         router.post(route('seller.creation.store'), { business_type: activity, template, ...form }, {
-            onError: () => toast.error('Vérifiez les champs signalés.'),
+            onError: () => toast.error('Vérifiez les champs signalés.', { id: 'form-errors' }),
             onFinish: () => setBusy(false),
         });
     };

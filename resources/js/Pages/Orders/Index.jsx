@@ -154,7 +154,7 @@ function OrderPanel({ order, store, onClose }) {
         router.patch(route('orders.updateStatus', order.id), { status }, {
             preserveScroll: true,
             onSuccess: () => toast.success('Statut mis à jour.'),
-            onError: (e) => toast.error(e.status || 'Mise à jour impossible.'),
+            onError: (e) => toast.error(e.status || 'Mise à jour impossible.', { id: 'form-errors' }),
             onFinish: () => setBusy(false),
         });
     };
@@ -288,7 +288,7 @@ export default function Index({ store, orders, metrics, filters, canExportSales 
         return () => clearTimeout(t);
     }, [search]);
 
-    useEffect(() => { if (errors?.status) toast.error(errors.status); }, [errors]);
+    useEffect(() => { if (errors?.status) toast.error(errors.status, { id: 'form-errors' }); }, [errors]);
 
     const changeTab = (status) => router.get(route('orders.index'), { status, search }, { preserveState: true, replace: true });
 

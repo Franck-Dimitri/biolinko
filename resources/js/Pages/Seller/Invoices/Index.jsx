@@ -113,7 +113,7 @@ export default function Index({ invoices, stats, filters }) {
         const t = setTimeout(() => go({ search }), 350);
         return () => clearTimeout(t);
     }, [search]);
-    useEffect(() => { if (errors?.status) toast.error(errors.status); }, [errors]);
+    useEffect(() => { if (errors?.status) toast.error(errors.status, { id: 'form-errors' }); }, [errors]);
 
     const setStatus = (o, status) => router.patch(route('seller.invoices.updateStatus', o.id), { status }, { preserveScroll: true });
     const reminderLink = (o) => {

@@ -65,7 +65,7 @@ class ProductController extends Controller
         $quotaError = $this->checkStockAndProductQuotas($user, $store, (int) $request->input('stock', 0));
         if ($quotaError) {
             return redirect()->back()->withErrors([
-                'title' => $quotaError,
+                'limite' => $quotaError,
             ]);
         }
 
@@ -109,7 +109,7 @@ class ProductController extends Controller
         $filledVariants = array_filter($validated['variants'] ?? [], fn ($v) => ! empty($v['name']) || ! empty($v['size']) || ! empty($v['color']));
         if ($userPlan === 'starter' && count($filledVariants) > 1) {
             return redirect()->back()->withErrors([
-                'title' => 'Le plan Starter est limité à 1 variante par produit. Passez au plan Pro pour en ajouter davantage.',
+                'limite' => 'Starter : 1 variante par produit.',
             ]);
         }
 
@@ -224,7 +224,7 @@ class ProductController extends Controller
         $filledVariants = array_filter((array) $request->input('variants', []), fn ($v) => ! empty($v['name']) || ! empty($v['size']) || ! empty($v['color']));
         if ($userPlan === 'starter' && count($filledVariants) > 1) {
             return redirect()->back()->withErrors([
-                'title' => 'Le plan Starter est limité à 1 variante par produit. Passez au plan Pro pour en ajouter davantage.',
+                'limite' => 'Starter : 1 variante par produit.',
             ]);
         }
 
@@ -282,7 +282,7 @@ class ProductController extends Controller
             $quotaError = $this->checkStockAndProductQuotas($request->user(), $store, (int) $validated['stock'], $product->id);
             if ($quotaError) {
                 return redirect()->back()->withErrors([
-                    'title' => $quotaError,
+                    'limite' => $quotaError,
                 ]);
             }
             $updateData['stock'] = $validated['stock'];
@@ -372,7 +372,12 @@ class ProductController extends Controller
         // Check product count limit if creating a new product
         // Les produits d'exemple ne comptent pas dans la limite du plan
         if (! $existingProductId && $store->products()->whereNull('example_of')->count() >= $maxProducts) {
-            return "Limite de {$maxProducts} produits atteinte pour le plan ".strtoupper($userPlan).'. Passez au plan supérieur pour ajouter plus de produits.';
+            return "Limite atteinte : {$maxProducts} produits en ".ucfirst($userPlan).'.';
+        }
+
+        // Un vendeur déjà au-dessus de sa limite peut toujours modifier un produit sans augmenter son stock
+        if ($existingProductId && $addedStock <= (int) $store->products()->whereKey($existingProductId)->value('stock')) {
+            return null;
         }
 
         // Calculate current total stock across all store products
@@ -384,7 +389,9 @@ class ProductController extends Controller
         $projectedTotalStock = $currentTotalStock + $addedStock;
 
         if ($projectedTotalStock > $maxStock) {
-            return 'Capacité de stock maximale atteinte pour le plan '.strtoupper($userPlan).". Votre limite de stock cumulé est de {$maxStock} articles (Stock actuel : {$currentTotalStock}/{$maxStock}). Veuillez ajuster le stock ou passer au plan supérieur.";
+            $left = max(0, $maxStock - $currentTotalStock);
+
+            return $left > 0 ? "Stock trop élevé : {$left} articles possibles en ".ucfirst($userPlan).'.' : "Limite atteinte : {$maxStock} articles en stock en ".ucfirst($userPlan).'.';
         }
 
         return null;

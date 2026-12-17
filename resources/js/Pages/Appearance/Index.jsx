@@ -215,7 +215,7 @@ export default function Index({ store, reviews = [], stats = {}, businessTypes =
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => { setVersion(Date.now()); form.setDefaults(); setData((d) => ({ ...d, logo_file: null, banner_file: null })); },
-            onError: (e) => { toast.error('Vérifiez les champs signalés.'); if (e.name || e.slug || e.business_type) setTab('identity'); },
+            onError: (e) => { toast.error('Vérifiez les champs signalés.', { id: 'form-errors' }); if (e.name || e.slug || e.business_type) setTab('identity'); },
         });
     };
 

@@ -121,7 +121,7 @@ test('le Starter est bloqué au-delà de 5 produits', function () {
 
     $this->actingAs($this->seller)->post(route('products.store'), [
         'title' => 'Sixième', 'price_vendor' => 100, 'stock' => 1, 'min_order_quantity' => 1,
-    ])->assertSessionHasErrors('title');
+    ])->assertSessionHasErrors('limite');
 });
 
 test('les commandes non payées depuis 24 h sont annulées, pas les factures manuelles', function () {
