@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\ManagedAccount;
+use GuzzleHttp\Client;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use Minishlink\WebPush\WebPush;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Mailer\EventListener\DkimSignedMessageListener;
 use Symfony\Component\Mailer\Transport\Dsn;
@@ -29,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->bind(WebPush::class, fn () => new WebPush(['VAPID' => [
+            'subject' => 'mailto:'.config('biolinko.contact.email', 'contact@biolinko.app'),
+            'publicKey' => config('services.webpush.public_key'),
+            'privateKey' => config('services.webpush.private_key'),
+        ]], ['TTL' => 86400, 'urgency' => 'high'], new Client(['timeout' => 8, 'connect_timeout' => 4])));
+
         $this->signOutgoingMail();
 
         // Boutique gérée par l'équipe : un vendeur qui choisit son mot de passe par « Mot de passe oublié » prend la main
