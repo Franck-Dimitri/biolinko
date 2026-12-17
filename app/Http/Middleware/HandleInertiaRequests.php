@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Payments\Countries;
 use App\Services\Whatsapp\WhatsappGatewayService;
 use App\Support\ManagedAccount;
+use App\Support\Push;
 use App\Support\StoreUrl;
 use App\Support\TemplatesRollout;
 use Illuminate\Http\Request;
@@ -76,6 +77,9 @@ class HandleInertiaRequests extends Middleware
             // Pays ouverts : sélecteur de pays et indicatifs des numéros
             'countries' => Countries::forForms(),
             'planLimits' => User::PLAN_LIMITS,
+            // Clé publique des notifications (vendeur connecté lui-même, pas l'équipe dans son espace)
+            'pushKey' => fn () => $request->user()?->role === 'seller' && $request->hasSession() && ! $request->session()->has(ManagedAccount::SESSION_KEY) && Push::enabled()
+                ? config('services.webpush.public_key') : null,
             'whatsappAutomatic' => WhatsappGatewayService::automatic(),
             // Templates de vitrine ouverts à ce vendeur (lancement progressif)
             'templatesOpen' => fn () => TemplatesRollout::openTo($request->user()),

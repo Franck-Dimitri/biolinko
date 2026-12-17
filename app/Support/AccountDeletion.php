@@ -30,6 +30,7 @@ class AccountDeletion
             DB::table('seller_verifications')->where('user_id', $user->id)->delete();
             DB::table('subscriptions')->where('user_id', $user->id)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            DB::table('push_subscriptions')->where('user_id', $user->id)->delete();
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             DB::table('users')->where('id', $user->id)->delete();
         });

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Seller\PushSubscriptionController;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\PushSubscription;
 use App\Support\PlanIntent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +45,11 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Téléphone partagé : plus de notifications de ce compte après la déconnexion
+        if ($device = $request->cookie(PushSubscriptionController::COOKIE)) {
+            PushSubscription::where('user_id', $request->user()?->id)->where('endpoint_hash', $device)->delete();
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
