@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build && vite build --ssr",
+        "build": "vite build && vite build --ssr && node deploy/scripts/prune-build.mjs",
         "dev": "vite",
         "test:js": "node --test 'tests/js/**/*.test.mjs'"
     },
