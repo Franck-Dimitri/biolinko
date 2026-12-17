@@ -237,7 +237,7 @@ function PromosTab({ promos, promoLimit, errors }) {
 }
 
 export default function Index({ delivery, depositPercent, promos, promoLimit, errors = {} }) {
-    const [tab, setTab] = useState(() => (['promos', 'deposit'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'delivery'));
+    const [tab, setTab] = useState(() => (['promos', 'deposit'].includes(new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'delivery'));
     return (
         <AuthenticatedLayout>
             <Head title="Livraison et codes promo" />
