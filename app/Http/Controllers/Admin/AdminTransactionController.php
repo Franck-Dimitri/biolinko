@@ -19,7 +19,7 @@ class AdminTransactionController extends Controller
         $statusFilter = $request->query('status', 'all');
         $search = trim($request->query('search', ''));
 
-        $query = Order::with(['store', 'items', 'refunds']);
+        $query = Order::real()->with(['store', 'items', 'refunds']);
 
         match ($statusFilter) {
             'paid' => $query->where('payment_status', 'paid'),
@@ -43,12 +43,12 @@ class AdminTransactionController extends Controller
         $orders = $query->latest()->paginate(15)->withQueryString();
 
         $metrics = [
-            'total_orders' => Order::count(),
-            'paid_orders' => Order::where('payment_status', 'paid')->count(),
-            'pending_orders' => Order::where('payment_status', 'pending')->count(),
-            'cancelled_orders' => Order::where(fn ($q) => $q->where('payment_status', 'failed')->orWhere('status', 'cancelled'))->count(),
-            'total_gmv' => (float) Order::where('payment_status', 'paid')->sum(Countries::sqlToXaf('total_client')),
-            'total_saas_revenue' => (float) Order::where('payment_status', 'paid')->sum(Countries::sqlToXaf('saas_margin')) + (float) Order::where('payment_status', 'paid')->sum(Countries::sqlToXaf('commission_amount')),
+            'total_orders' => Order::real()->count(),
+            'paid_orders' => Order::real()->where('payment_status', 'paid')->count(),
+            'pending_orders' => Order::real()->where('payment_status', 'pending')->count(),
+            'cancelled_orders' => Order::real()->where(fn ($q) => $q->where('payment_status', 'failed')->orWhere('status', 'cancelled'))->count(),
+            'total_gmv' => (float) Order::real()->where('payment_status', 'paid')->sum(Countries::sqlToXaf('total_client')),
+            'total_saas_revenue' => (float) Order::real()->where('payment_status', 'paid')->sum(Countries::sqlToXaf('saas_margin')) + (float) Order::real()->where('payment_status', 'paid')->sum(Countries::sqlToXaf('commission_amount')),
         ];
 
         return Inertia::render('Admin/Transactions/Index', [

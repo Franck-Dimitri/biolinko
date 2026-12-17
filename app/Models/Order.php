@@ -172,7 +172,7 @@ class Order extends Model
     {
         $paid = DB::transaction(function () use ($transactionId) {
             $order = static::whereKey($this->id)->lockForUpdate()->first();
-            if (! $order || $order->payment_status === 'paid') {
+            if (! $order || $order->payment_status === 'paid' || $order->isDemo()) {
                 return false;
             }
 
@@ -268,6 +268,20 @@ class Order extends Model
     public function scopePaid($query)
     {
         return $query->where('payment_status', 'paid');
+    }
+
+    /** Commandes fictives de la boutique de démonstration (php artisan boutique:demo). */
+    public const DEMO_PREFIX = 'BLK-DEMO-';
+
+    /** Sans les commandes de démonstration : chiffres de l'administration, relances et versements. */
+    public function scopeReal($query)
+    {
+        return $query->where('orders.tracking_code', 'not like', self::DEMO_PREFIX.'%');
+    }
+
+    public function isDemo(): bool
+    {
+        return str_starts_with((string) $this->tracking_code, self::DEMO_PREFIX);
     }
 
     /** Frais de service ajoutés au prix pour le client (arrondis à l'unité supérieure). */
@@ -368,7 +382,8 @@ class Order extends Model
             }
 
             $order->update(['funds_released_at' => now()]);
-            $wallet = Wallet::where('store_id', $order->store_id)->lockForUpdate()->first();
+            // Une vente de démonstration ne crédite jamais de vrai argent
+            $wallet = $order->isDemo() ? null : Wallet::where('store_id', $order->store_id)->lockForUpdate()->first();
             if ($wallet) {
                 $amount = $order->sellerNet();
                 $wallet->update([

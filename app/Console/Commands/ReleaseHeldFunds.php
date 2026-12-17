@@ -28,7 +28,7 @@ class ReleaseHeldFunds extends Command
         }
 
         $released = 0;
-        Order::where('payment_status', 'paid')
+        Order::real()->where('payment_status', 'paid')
             ->whereNull('funds_released_at')
             ->where('funds_release_at', '<=', now())
             ->whereDoesntHave('report', fn ($q) => $q->whereIn('status', ['open', 'answered']))

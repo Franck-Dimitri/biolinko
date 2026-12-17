@@ -92,6 +92,11 @@ class WalletController extends Controller
             return ['label' => ucfirst($month->locale('fr')->translatedFormat('M')), 'total' => (float) $total];
         });
 
+        // Ventes fictives : affichées pour la démonstration, jamais écrites dans le portefeuille ni retirables
+        $demo = $paidOrders->filter(fn ($o) => $o->isDemo());
+        $demoAvailable = (float) $demo->whereNotNull('funds_released_at')->sum(fn ($o) => $o->sellerNet());
+        $demoHeld = (float) $demo->whereNull('funds_released_at')->sum(fn ($o) => $o->sellerNet());
+
         $completed = $withdrawals->filter(fn ($w) => strtolower($w->status) === 'completed');
 
         return Inertia::render('Seller/Wallet/Index', [
@@ -106,9 +111,9 @@ class WalletController extends Controller
             'payoutDelayHours' => User::PAYOUT_CHANGE_DELAY_HOURS,
             'pendingWithdrawals' => $withdrawals->filter(fn ($w) => strtolower($w->status) === 'pending')->values(),
             'metrics' => [
-                'available_balance' => (float) $wallet->balance_available,
+                'available_balance' => (float) $wallet->balance_available + $demoAvailable,
                 'pending_balance' => (float) $wallet->balance_pending,
-                'held_balance' => (float) $wallet->balance_held,
+                'held_balance' => (float) $wallet->balance_held + $demoHeld,
                 'lifetime_earnings' => (float) $paidOrders->sum(fn ($o) => $o->sellerNet()),
                 'commission_paid' => (float) $paidOrders->sum('commission_amount'),
                 'this_month' => (float) $monthly->last()['total'],

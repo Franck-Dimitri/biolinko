@@ -27,7 +27,7 @@ class RemindUnpaidOrders extends Command
 
         $sent = 0;
 
-        Order::with('store.user')
+        Order::real()->with('store.user')
             ->where('payment_status', 'pending')
             ->where('status', 'pending')
             ->where(fn ($q) => $q->whereNull('availability')->orWhere('availability', 'confirmed'))

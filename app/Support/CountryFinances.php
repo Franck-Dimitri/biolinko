@@ -41,14 +41,14 @@ class CountryFinances
         return [
             'country' => $row,
             'chart' => static::series(static::daily($since)[$code] ?? collect(), $since),
-            'sales' => Order::with('store:id,name,slug,user_id')->whereHas('store', $inCountry)->where('payment_status', 'paid')->latest('paid_at')->take(12)
+            'sales' => Order::real()->with('store:id,name,slug,user_id')->whereHas('store', $inCountry)->where('payment_status', 'paid')->latest('paid_at')->take(12)
                 ->get(['id', 'store_id', 'tracking_code', 'customer_name', 'total_client', 'saas_margin', 'commission_amount', 'currency', 'paid_at', 'status']),
             'withdrawals' => Withdrawal::with('wallet.store:id,name,user_id')->whereHas('wallet.store', $inCountry)->latest()->take(10)
                 ->get(['id', 'wallet_id', 'amount', 'fee', 'currency', 'operator', 'status', 'created_at', 'processed_at']),
             // select() avant withSum : sinon withSum ajoute stores.* et toutes les colonnes partent
             'stores' => Store::query()->select(['id', 'user_id', 'name', 'slug', 'city_location', 'is_published', 'logo_url'])->tap($inCountry)->with('user:id,name')
-                ->withSum(['orders as sales' => fn ($q) => $q->where('payment_status', 'paid')], 'total_client')
-                ->withCount(['orders as orders_paid' => fn ($q) => $q->where('payment_status', 'paid')])
+                ->withSum(['orders as sales' => fn ($q) => $q->real()->where('payment_status', 'paid')], 'total_client')
+                ->withCount(['orders as orders_paid' => fn ($q) => $q->real()->where('payment_status', 'paid')])
                 ->orderByDesc('sales')->take(12)->get(),
         ];
     }
@@ -56,7 +56,7 @@ class CountryFinances
     /** Ventes payées par pays et par jour depuis $since. */
     private static function daily(Carbon $since): Collection
     {
-        return Order::query()->join('stores', 'stores.id', '=', 'orders.store_id')->where('orders.payment_status', 'paid')->where('orders.paid_at', '>=', $since)
+        return Order::query()->real()->join('stores', 'stores.id', '=', 'orders.store_id')->where('orders.payment_status', 'paid')->where('orders.paid_at', '>=', $since)
             ->selectRaw("COALESCE(stores.country, 'CM') as country, DATE(orders.paid_at) as day, SUM(orders.total_client) as total")
             ->groupByRaw("COALESCE(stores.country, 'CM'), DATE(orders.paid_at)")->get()
             ->groupBy('country')->map(fn ($days) => $days->mapWithKeys(fn ($d) => [substr((string) $d->day, 0, 10) => (float) $d->total]));
@@ -81,7 +81,7 @@ class CountryFinances
         $keyed = fn (Collection $rows) => $rows->keyBy('country');
 
         $stores = $keyed(Store::query()->selectRaw("{$country} as country, COUNT(*) as n, SUM(CASE WHEN is_published THEN 1 ELSE 0 END) as published")->groupByRaw($country)->get());
-        $orders = $keyed(Order::query()->join('stores', 'stores.id', '=', 'orders.store_id')->where('orders.payment_status', 'paid')
+        $orders = $keyed(Order::query()->real()->join('stores', 'stores.id', '=', 'orders.store_id')->where('orders.payment_status', 'paid')
             ->selectRaw("{$country} as country, COUNT(*) as n, SUM(orders.total_client) as gmv, SUM(orders.saas_margin) as client_fees, SUM(orders.commission_amount) as commissions,
                 SUM(CASE WHEN orders.paid_at >= ? THEN orders.total_client ELSE 0 END) as gmv_30, SUM(CASE WHEN orders.paid_at >= ? THEN 1 ELSE 0 END) as n_30", [$since->toDateTimeString(), $since->toDateTimeString()])
             ->groupByRaw($country)->get());

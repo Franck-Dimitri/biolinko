@@ -30,7 +30,7 @@ class AdminTemplateController extends Controller
 
         $traffic = DB::table('template_stats')->where('day', '>=', $since)
             ->groupBy('template')->select('template', DB::raw('SUM(views) as views'), DB::raw('SUM(carts) as carts'))->get()->keyBy('template');
-        $sales = Order::paid()->where('paid_at', '>=', now()->subDays($days))->whereNotNull('design_template')
+        $sales = Order::real()->paid()->where('paid_at', '>=', now()->subDays($days))->whereNotNull('design_template')
             ->groupBy('design_template')->select('design_template', DB::raw('COUNT(*) as orders'), DB::raw('SUM('.Countries::sqlToXaf('price_vendor')->getValue(DB::connection()->getQueryGrammar()).') as revenue'))->get()->keyBy('design_template');
         $stores = Store::where('design_engine', true)->pluck('design')->map(fn ($d) => $d['template'] ?? null)->filter()->countBy();
         $legacy = Store::where(fn ($q) => $q->where('design_engine', false)->orWhereNull('design_engine'))->count();

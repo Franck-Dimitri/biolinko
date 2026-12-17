@@ -36,6 +36,9 @@ class OrderRefunds
      */
     public function refund(Order $order, float $amount, string $reason, ?User $by = null): Refund
     {
+        if ($order->isDemo()) {
+            throw new PaymentException('Commande de démonstration : rien à rembourser.');
+        }
         $refund = DB::transaction(function () use ($order, $amount, $reason, $by) {
             $o = Order::whereKey($order->id)->lockForUpdate()->first();
             $refundable = static::refundable($o);

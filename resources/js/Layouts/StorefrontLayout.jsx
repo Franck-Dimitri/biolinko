@@ -98,6 +98,10 @@ export default function StorefrontLayout({
                 </div>
             )}
 
+            {store.is_demo && (
+                <div className="bg-[#141412] px-4 py-2 text-center text-[13px] font-medium text-white">Boutique de démonstration · aucune vente réelle</div>
+            )}
+
             {/* EN-TÊTE : celui du template, sinon l'en-tête Biolinko d'origine */}
             {(() => {
                 const openCart = () => {

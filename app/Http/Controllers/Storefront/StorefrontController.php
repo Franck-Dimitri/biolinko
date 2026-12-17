@@ -119,7 +119,7 @@ class StorefrontController extends Controller
         }
 
         // Aperçu d'une boutique non publiée : jamais indexé
-        $meta = $store->is_published ? Seo::store($store, $products, $store->reviews) : Seo::noindex($store->name);
+        $meta = $store->is_published && ! $store->is_demo ? Seo::store($store, $products, $store->reviews) : Seo::noindex($store->name);
 
         return Inertia::render('Storefront/Boutique', [
             'store' => $store->forPublic(),
@@ -312,7 +312,7 @@ class StorefrontController extends Controller
             ->get(['id', 'customer_name', 'customer_city', 'rating', 'comment', 'is_verified', 'created_at']);
         $rating = $productReviews->count() ? ['avg' => round($productReviews->avg('rating'), 1), 'count' => $productReviews->count()] : null;
 
-        $meta = $store->is_published ? Seo::product($store, $product, $productReviews) : Seo::noindex($product->title);
+        $meta = $store->is_published && ! $store->is_demo ? Seo::product($store, $product, $productReviews) : Seo::noindex($product->title);
 
         return Inertia::render('Storefront/[slug]', [
             'store' => $store->forPublic(),

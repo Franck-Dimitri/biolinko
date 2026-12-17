@@ -20,7 +20,7 @@ class AdminDashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $paid = fn () => Order::where('payment_status', 'paid');
+        $paid = fn () => Order::real()->where('payment_status', 'paid');
         $since = now()->subDays(30);
 
         // Montants convertis en FCFA (Countries::sqlToXaf) : les boutiques vendent dans plusieurs devises

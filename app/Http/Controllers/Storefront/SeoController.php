@@ -30,7 +30,7 @@ class SeoController extends Controller
 
     private static function published(): Builder
     {
-        return Store::where('is_published', true)->whereHas('user', fn ($q) => $q->where('is_banned', false)->orWhereNull('is_banned'));
+        return Store::where('is_published', true)->where('is_demo', false)->whereHas('user', fn ($q) => $q->where('is_banned', false)->orWhereNull('is_banned'));
     }
 
     private static function activeProducts(): array

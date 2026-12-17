@@ -19,6 +19,7 @@ class TrafficStats
         // Visiteur unique = même empreinte le même jour (expression compatible MySQL et SQLite)
         $key = fn (string $t = '') => DB::getDriverName() === 'sqlite' ? "{$t}day || {$t}visitor" : "CONCAT({$t}day, {$t}visitor)";
         $q = fn () => PageVisit::query()->where('day', '>=', $from->toDateString())
+            ->when(! is_int($scope), fn ($x) => $x->where(fn ($w) => $w->whereNull('path')->orWhere('path', '!=', '/demo')))
             ->when($scope === 'site', fn ($x) => $x->whereNull('store_id'))
             ->when(is_int($scope), fn ($x) => $x->where('store_id', $scope));
 
@@ -35,7 +36,7 @@ class TrafficStats
 
         $totalVisitors = $visitors($q());
         $paid = $scope === 'site' ? 0 : Order::query()->where('payment_status', 'paid')->where('paid_at', '>=', $from)
-            ->when(is_int($scope), fn ($x) => $x->where('store_id', $scope))->count();
+            ->when(is_int($scope), fn ($x) => $x->where('store_id', $scope), fn ($x) => $x->real())->count();
 
         $out = [
             'days' => $days,
@@ -51,7 +52,7 @@ class TrafficStats
         ];
 
         if ($scope === 'all') {
-            $out['stores'] = PageVisit::query()->where('page_visits.day', '>=', $from->toDateString())->whereNotNull('store_id')
+            $out['stores'] = PageVisit::query()->where('page_visits.day', '>=', $from->toDateString())->whereNotNull('store_id')->where('stores.is_demo', false)
                 ->join('stores', 'stores.id', '=', 'page_visits.store_id')
                 ->select('stores.name', 'stores.slug', DB::raw('COUNT(DISTINCT '.$key('page_visits.').') as visitors'), DB::raw('COUNT(*) as views'))
                 ->groupBy('stores.id', 'stores.name', 'stores.slug')->orderByDesc('visitors')->limit(10)->get()

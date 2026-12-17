@@ -44,7 +44,8 @@ class WhatsappGatewayService
     /** Texte libre : accepté par Meta seulement en réponse à un client (fenêtre de 24 h). */
     public function sendMessage(string $phone, string $message): array
     {
-        $cloud = $this->cloud();
+        // Clients fictifs de la boutique de démonstration : jamais contactés
+        $cloud = str_starts_with(ltrim($phone, '+'), '2376000000') ? null : $this->cloud();
 
         return $cloud
             ? $cloud->sendText($this->formatPhone($phone), $message)
@@ -54,7 +55,7 @@ class WhatsappGatewayService
     public function notifyOrderPlaced(Order $order): void
     {
         $cloud = $this->cloud();
-        if (! $cloud || ! $order->customer_phone) {
+        if (! $cloud || ! $order->customer_phone || $order->isDemo()) {
             return;
         }
         $order->loadMissing('store');
@@ -89,7 +90,7 @@ class WhatsappGatewayService
     public function notifyAppointmentReminder(Order $order, string $when): void
     {
         $cloud = $this->cloud();
-        if (! $cloud || ! $order->customer_phone) {
+        if (! $cloud || ! $order->customer_phone || $order->isDemo()) {
             return;
         }
         $order->loadMissing('store');
@@ -101,7 +102,7 @@ class WhatsappGatewayService
     public function notifyRecurringBasket(Order $order): void
     {
         $cloud = $this->cloud();
-        if (! $cloud || ! $order->customer_phone) {
+        if (! $cloud || ! $order->customer_phone || $order->isDemo()) {
             return;
         }
         $order->loadMissing('store');
@@ -112,7 +113,7 @@ class WhatsappGatewayService
     public function notifyOrderShippingUpdate(Order $order, string $status): void
     {
         $cloud = $this->cloud();
-        if (! $cloud || ! $order->customer_phone) {
+        if (! $cloud || ! $order->customer_phone || $order->isDemo()) {
             return;
         }
         $order->loadMissing('store');
@@ -125,7 +126,7 @@ class WhatsappGatewayService
     public function sendPaymentReminder(Order $order): array
     {
         $cloud = $this->cloud();
-        if (! $cloud || ! $order->customer_phone) {
+        if (! $cloud || ! $order->customer_phone || $order->isDemo()) {
             return ['success' => false, 'disabled' => true];
         }
         $order->loadMissing('store');

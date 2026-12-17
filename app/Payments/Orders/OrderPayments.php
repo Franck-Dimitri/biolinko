@@ -26,6 +26,10 @@ class OrderPayments
      */
     public function start(Order $order, string $rawPhone, ?string $operator = null): array
     {
+        if ($order->isDemo() || $order->store?->is_demo) {
+            throw new PaymentException('Boutique de démonstration : paiement désactivé.');
+        }
+
         // Garde-fou pour toute commande payée en ligne (panier, lien de paiement, relance, facture)
         $minOrder = Countries::minOrder($order->payment_country ?: 'CM');
         if ((float) $order->price_vendor < $minOrder) {

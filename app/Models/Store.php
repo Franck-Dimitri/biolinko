@@ -115,6 +115,7 @@ class Store extends Model
     ];
 
     protected $casts = [
+        'is_demo' => 'boolean',
         'delivery_zones' => 'array',
         'delivery_other_fee' => 'float',
         'delivery_free_from' => 'float',

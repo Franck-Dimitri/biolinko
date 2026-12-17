@@ -24,7 +24,7 @@ class AdminWalletController extends Controller
 
         // Montants convertis en FCFA : les boutiques vendent dans plusieurs devises
         $period = function (?Carbon $from, ?Carbon $to) use ($cost) {
-            $orders = Order::where('payment_status', 'paid')
+            $orders = Order::real()->where('payment_status', 'paid')
                 ->when($from, fn ($q) => $q->where('paid_at', '>=', $from))->when($to, fn ($q) => $q->where('paid_at', '<', $to));
             $withdrawals = Withdrawal::where('status', 'completed')
                 ->when($from, fn ($q) => $q->where('processed_at', '>=', $from))->when($to, fn ($q) => $q->where('processed_at', '<', $to));
@@ -60,7 +60,7 @@ class AdminWalletController extends Controller
             'thisMonth' => $period(now()->startOfMonth(), null),
             'months' => $months,
             'gatewayCost' => $cost,
-            'latestSales' => Order::with('store:id,name')->where('payment_status', 'paid')->latest('paid_at')->take(10)
+            'latestSales' => Order::real()->with('store:id,name')->where('payment_status', 'paid')->latest('paid_at')->take(10)
                 ->get(['id', 'store_id', 'tracking_code', 'total_client', 'saas_margin', 'commission_amount', 'commission_rate', 'paid_at']),
             'latestSubscriptions' => Subscription::with('user:id,name')->where('payment_status', 'paid')->where(fn ($q) => $q->whereNull('payment_provider')->orWhereNotIn('payment_provider', ['simulation', 'admin']))
                 ->latest()->take(10)->get(['id', 'user_id', 'plan', 'billing_cycle', 'amount', 'updated_at']),
