@@ -52,6 +52,12 @@ export function installMode(ua = navigator.userAgent, touchPoints = navigator.ma
     return /Android/.test(ua) ? 'android' : null;
 }
 
+/** Lien qui ouvre la page dans Chrome depuis WhatsApp, Facebook ou TikTok (Android). */
+export function chromeIntent(path = '/dashboard') {
+    const { host } = window.location;
+    return `intent://${host}${path}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(`https://${host}${path}`)};end`;
+}
+
 export async function promptInstall() {
     const event = installEvent;
     if (!event) return false;

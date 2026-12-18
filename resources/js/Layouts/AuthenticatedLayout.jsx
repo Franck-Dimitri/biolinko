@@ -9,8 +9,8 @@ import {
     Activity, ArrowUpRight, BadgeCheck, BarChart3, ChevronDown, Copy, CreditCard, Crown, FileText, Flag, LayoutDashboard, LayoutTemplate, Link2, LogOut, Megaphone, Menu, Package, PackageCheck, Palette, Rocket, Settings, ShieldCheck, Store, Truck, Users, Wallet, Wrench, X,
 } from 'lucide-react';
 import { absoluteStoreUrl, storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
-import { InstallCard, InstallMenuItem } from '@/Components/Dashboard/InstallApp';
-import { PushCard } from '@/Components/Dashboard/PushSettings';
+import { InstallMenuItem } from '@/Components/Dashboard/InstallApp';
+import AppSheet from '@/Components/Dashboard/AppSheet';
 import { syncPush } from '@/push';
 
 const SELLER_NAV = [
@@ -292,7 +292,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             <span className="shrink-0 font-medium underline underline-offset-4">Ajouter</span>
                         </Link>
                     )}
-                    {auth?.user?.role === 'seller' && route().current('seller.dashboard') && <><InstallCard /><PushCard /></>}
+                    {auth?.user?.role === 'seller' && <AppSheet />}
                     {loading ? <DashboardSkeleton /> : children}
                 </main>
             </div>
