@@ -28,6 +28,11 @@ class Broadcast extends Model
         'produits' => ['label' => 'Produits', 'path' => '/seller/products'],
         'portefeuille' => ['label' => 'Portefeuille', 'path' => '/seller/wallet'],
         'boutique' => ['label' => 'Ma boutique', 'path' => '/seller/appearance'],
+        'livraison' => ['label' => 'Livraison et promos', 'path' => '/seller/livraison-promos'],
+        'clients' => ['label' => 'Clients', 'path' => '/seller/customers'],
+        'smartlinks' => ['label' => 'Liens de paiement', 'path' => '/seller/smartlinks'],
+        'marketing' => ['label' => 'Marketing', 'path' => '/seller/marketing'],
+        'identite' => ['label' => 'Vérification d’identité', 'path' => '/seller/verification'],
         'abonnement' => ['label' => 'Abonnement', 'path' => '/seller/subscriptions'],
         'compte' => ['label' => 'Mon compte', 'path' => '/profile'],
     ];

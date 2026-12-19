@@ -7,7 +7,9 @@ use App\Jobs\SendBroadcastMail;
 use App\Mail\BroadcastMail;
 use App\Models\Broadcast;
 use App\Models\PushSubscription;
+use App\Support\MessageTemplates;
 use App\Support\Push;
+use App\Support\SellerSegments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -23,12 +25,19 @@ class AdminBroadcastController extends Controller
         $devices = PushSubscription::distinct()->pluck('user_id')->flip();
         $options = fn (array $list) => collect($list)->map(fn ($v, $k) => ['key' => $k, 'label' => $v['label'], 'news' => $v['news'] ?? null])->values();
 
+        $sellers = Broadcast::audience()->with('store')->orderBy('name')->get();
+        $segments = SellerSegments::for($sellers);
+
         return Inertia::render('Admin/Messages/Index', [
+            'templates' => MessageTemplates::all(),
+            'segments' => SellerSegments::LABELS,
+            'blank' => MessageTemplates::BLANK,
             'kinds' => $options(Broadcast::KINDS),
             'pages' => $options(Broadcast::PAGES),
-            'sellers' => Broadcast::audience()->with('store:id,user_id,name')->orderBy('name')->get()->map(fn ($u) => [
+            'sellers' => $sellers->map(fn ($u) => [
                 'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'store' => $u->store?->name, 'plan' => $u->effectivePlan(),
                 'push' => $devices->has($u->id), 'mail' => Broadcast::canMail($u, false), 'news' => Broadcast::canMail($u, true),
+                'segments' => $segments[$u->id],
             ]),
             'history' => Broadcast::latest()->paginate(10),
         ]);
@@ -88,11 +97,12 @@ class AdminBroadcastController extends Controller
             'page' => ['required', Rule::in(array_keys(Broadcast::PAGES))],
             'title' => ['required', 'string', 'max:60'],
             // Une notification est coupée par le téléphone au-delà de deux ou trois lignes
-            'body' => ['required', 'string', $request->boolean('push') ? 'max:180' : 'max:3000'],
+            'body' => ['required', 'string', 'not_regex:/'.preg_quote(MessageTemplates::BLANK, '/').'/u', $request->boolean('push') ? 'max:180' : 'max:3000'],
             'push' => ['required', 'boolean'],
             'mail' => ['required', 'boolean', Rule::when(! $request->boolean('push'), 'accepted')],
         ], [
             'title.required' => 'Écrivez un titre.', 'body.required' => 'Écrivez le message.',
+            'body.not_regex' => 'Remplacez le passage entre crochets.',
             'body.max' => 'Message trop long : :max caractères au plus.', 'mail.accepted' => 'Choisissez notification ou e-mail.',
         ]);
     }

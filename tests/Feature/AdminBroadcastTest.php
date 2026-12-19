@@ -4,8 +4,12 @@ use App\Jobs\SendBroadcastMail;
 use App\Jobs\SendPush;
 use App\Mail\BroadcastMail;
 use App\Models\Broadcast;
+use App\Models\Product;
 use App\Models\PushSubscription;
+use App\Models\Store;
 use App\Models\User;
+use App\Support\MessageTemplates;
+use App\Support\SellerSegments;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -78,4 +82,47 @@ it('demande une inscription neuve quand celle du téléphone est morte', functio
     $e = 'https://fcm.googleapis.com/fcm/send/morte';
     Cache::put('push-dead:'.PushSubscription::hashOf($e), true);
     $this->actingAs($this->a)->postJson(route('seller.push.store'), ['endpoint' => $e, 'keys' => ['p256dh' => 'a', 'auth' => 'b']])->assertStatus(410);
+});
+
+it('propose des modèles valides et complets', function () {
+    $templates = MessageTemplates::all();
+    expect(collect($templates)->pluck('title')->duplicates())->toBeEmpty();
+    foreach ($templates as $t) {
+        expect(Broadcast::KINDS)->toHaveKey($t['kind'])
+            ->and(Broadcast::PAGES)->toHaveKey($t['page'])
+            ->and(mb_strlen($t['title']))->toBeLessThanOrEqual(60)
+            ->and(mb_strlen($t['body']))->toBeLessThanOrEqual(180);
+        if ($t['segment']) {
+            expect(SellerSegments::LABELS)->toHaveKey($t['segment']);
+        }
+    }
+    foreach (Broadcast::PAGES as $page) {
+        expect($this->actingAs($this->a)->get($page['path'])->status())->toBeIn([200, 302]);
+    }
+});
+
+it('refuse un modèle dont un passage reste à compléter', function () {
+    ($this->send)(['body' => 'Fermé le [à compléter : date]'])->assertSessionHasErrors('body');
+    Queue::assertNothingPushed();
+});
+
+it('repère la situation de chaque vendeur', function () {
+    $of = fn (User $u) => SellerSegments::for(User::whereKey($u->id)->get())[$u->id];
+    Store::where('user_id', $this->a->id)->delete();
+    expect($of($this->a))->toContain('setup', 'no_identity', 'no_payout')->not->toContain('no_products', 'unpublished');
+
+    $store = Store::create(['user_id' => $this->a->id, 'name' => 'Awa', 'slug' => 'awa-mode', 'is_configured' => true]);
+    $product = ['store_id' => $store->id, 'title' => 'Robe', 'slug' => 'robe', 'price_vendor' => 5000, 'stock' => 2, 'is_active' => true];
+    Product::create(['example_of' => 'mode', 'slug' => 'exemple'] + $product);
+    expect($of($this->a))->toContain('no_products', 'no_delivery', 'no_visuals')->not->toContain('setup', 'unpublished');
+
+    Product::create($product);
+    expect($of($this->a))->toContain('unpublished', 'low_stock')->not->toContain('no_products', 'no_orders');
+
+    $store->update(['is_published' => true]);
+    $this->a->forceFill(['plan' => 'pro', 'subscription_expires_at' => now()->addDays(3), 'payout_phone' => '237690000000'])->save();
+    expect($of($this->a))->toContain('no_orders', 'plan_ending')->not->toContain('unpublished', 'no_payout', 'plan_expired');
+
+    $this->a->forceFill(['subscription_expires_at' => now()->subDay()])->save();
+    expect($of($this->a))->toContain('plan_expired')->not->toContain('plan_ending');
 });
