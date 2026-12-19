@@ -30,7 +30,7 @@ it('envoie à tous les vendeurs joignables', function () {
     Queue::assertPushed(SendPush::class, 1);
     Queue::assertPushed(SendPush::class, fn ($j) => $j->userId === $this->a->id && $j->message['url'] === '/seller/orders');
     Queue::assertPushed(SendBroadcastMail::class, 2); // ni banni, ni adresse provisoire
-    expect(Broadcast::first()->only(['recipients', 'push_total', 'mail_total']))->toBe(['recipients' => 2, 'push_total' => 1, 'mail_total' => 2]);
+    expect(Broadcast::first()->only(['recipients', 'push_total', 'mail_total']))->toBe(['recipients' => 3, 'push_total' => 3, 'mail_total' => 2]);
 });
 
 it('envoie seulement aux vendeurs choisis, jamais à un administrateur', function () {
@@ -43,7 +43,7 @@ it('refuse un envoi vide, trop long ou sans personne à joindre', function () {
     ($this->send)(['to_all' => false, 'users' => []])->assertSessionHasErrors('users');
     ($this->send)(['push' => false, 'mail' => false])->assertSessionHasErrors('mail');
     ($this->send)(['body' => str_repeat('a', 181)])->assertSessionHasErrors('body');
-    ($this->send)(['to_all' => false, 'users' => [$this->b->id], 'mail' => false])->assertSessionHasErrors('limite');
+    ($this->send)(['to_all' => false, 'users' => [$this->managed->id], 'push' => false])->assertSessionHasErrors('limite');
     Queue::assertNothingPushed();
 });
 

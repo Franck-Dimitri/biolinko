@@ -58,6 +58,9 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
     let m = {};
     try { m = event.data?.json() ?? {}; } catch { /* message illisible : texte par défaut */ }
+    // Application ouverte : sa cloche se met à jour
+    const refresh = self.clients.matchAll({ type: 'window' }).then((list) => list.forEach((c) => c.postMessage('notification')));
+    event.waitUntil(refresh.catch(() => {}));
     event.waitUntil(self.registration.showNotification(m.title || 'Biolinko', {
         body: m.body || 'Ouvrez Biolinko pour voir les nouveautés.',
         tag: m.tag,

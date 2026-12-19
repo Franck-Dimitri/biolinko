@@ -108,11 +108,12 @@ export default function Index({ kinds, pages, sellers, history }) {
     const news = kinds.find((k) => k.key === data.kind)?.news;
     const mailKey = news ? 'news' : 'mail';
     const target = data.to_all ? sellers : sellers.filter((s) => data.users.includes(s.id));
-    const pushCount = data.push ? target.filter((s) => s.push).length : 0;
+    const pushCount = data.push ? target.length : 0;
+    const phones = data.push ? target.filter((s) => s.push).length : 0;
     const mailCount = data.mail ? target.filter((s) => s[mailKey]).length : 0;
     const max = data.push ? PUSH_MAX : MAIL_MAX;
     const written = data.title.trim() && data.body.trim() && data.body.length <= max && (data.push || data.mail);
-    const reach = [pushCount > 0 && plural(pushCount, 'notification'), mailCount > 0 && plural(mailCount, 'e-mail')].filter(Boolean).join(' et ');
+    const reach = [pushCount > 0 && `${plural(pushCount, 'notification')} (${phones} sur téléphone)`, mailCount > 0 && plural(mailCount, 'e-mail')].filter(Boolean).join(' et ');
 
     const send = () => post(route('admin.messages.store'), { preserveScroll: true, onSuccess: () => reset(), onFinish: () => setConfirm(false) });
     const test = () => post(route('admin.messages.test'), { preserveScroll: true, preserveState: true });

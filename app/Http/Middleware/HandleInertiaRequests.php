@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SellerNotification;
 use App\Models\User;
 use App\Payments\Countries;
 use App\Services\Whatsapp\WhatsappGatewayService;
@@ -77,6 +78,9 @@ class HandleInertiaRequests extends Middleware
             // Pays ouverts : sélecteur de pays et indicatifs des numéros
             'countries' => Countries::forForms(),
             'planLimits' => User::PLAN_LIMITS,
+            // Cloche du vendeur
+            'unreadNotifications' => fn () => $request->user()?->role === 'seller'
+                ? SellerNotification::where('user_id', $request->user()->id)->whereNull('read_at')->count() : 0,
             // Clé publique des notifications (vendeur connecté lui-même, pas l'équipe dans son espace)
             'pushKey' => fn () => $request->user()?->role === 'seller' && $request->hasSession() && ! $request->session()->has(ManagedAccount::SESSION_KEY) && Push::enabled()
                 ? config('services.webpush.public_key') : null,

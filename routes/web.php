@@ -28,6 +28,7 @@ use App\Http\Controllers\Seller\EditorController;
 use App\Http\Controllers\Seller\MarketingController;
 use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Seller\ProductController;
+use App\Http\Controllers\Seller\NotificationController;
 use App\Http\Controllers\Seller\PushSubscriptionController;
 use App\Http\Controllers\Seller\SalesReportController;
 use App\Http\Controllers\Seller\SellerInvoiceController;
@@ -206,6 +207,10 @@ Route::middleware(['auth', 'verified', 'role:seller'])->prefix('seller')->group(
     Route::post('/wallet/withdraw', [WalletController::class, 'requestWithdrawal'])->name('wallet.withdraw');
     Route::post('/wallet/payout-account', [WalletController::class, 'savePayoutAccount'])->middleware('throttle:6,1')->name('wallet.payout.save');
     Route::delete('/wallet/payout-account/pending', [WalletController::class, 'cancelPendingPayout'])->name('wallet.payout.cancel');
+    // Onglet « Notifications »
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('seller.notifications.index');
+    Route::post('/notifications/lues', [NotificationController::class, 'readAll'])->name('seller.notifications.readAll');
+    Route::post('/notifications/{notification}/ouvrir', [NotificationController::class, 'open'])->whereNumber('notification')->name('seller.notifications.open');
     // Notifications de l'application (cet appareil)
     Route::post('/notifications', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('seller.push.store');
     Route::delete('/notifications', [PushSubscriptionController::class, 'destroy'])->name('seller.push.destroy');

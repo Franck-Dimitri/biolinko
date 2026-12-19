@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import AppToaster from '@/Components/UI/AppToaster';
 import {
-    Activity, ArrowUpRight, BadgeCheck, BarChart3, ChevronDown, Copy, CreditCard, Crown, FileText, Flag, LayoutDashboard, LayoutTemplate, Link2, LogOut, Megaphone, Menu, Package, PackageCheck, Palette, Rocket, Settings, ShieldCheck, Store, Truck, Users, Wallet, Wrench, X,
+    Activity, ArrowUpRight, BadgeCheck, BarChart3, Bell, ChevronDown, Copy, CreditCard, Crown, FileText, Flag, LayoutDashboard, LayoutTemplate, Link2, LogOut, Megaphone, Menu, Package, PackageCheck, Palette, Rocket, Settings, ShieldCheck, Store, Truck, Users, Wallet, Wrench, X,
 } from 'lucide-react';
 import { absoluteStoreUrl, storeAddress, storeUrl } from '@/Components/Storefront/storeUrl';
 import { InstallMenuItem } from '@/Components/Dashboard/InstallApp';
@@ -19,6 +19,7 @@ const SELLER_NAV = [
         ['Commandes', 'orders.index', PackageCheck, ['orders.*']],
         ['Produits', 'products.index', Package, ['products.*']],
         ['Clients', 'customers.index', Users, ['customers.*']],
+        ['Notifications', 'seller.notifications.index', Bell, ['seller.notifications.*']],
     ]],
     ['Ventes', [
         ['Factures', 'seller.invoices.index', FileText, ['seller.invoices.*']],
@@ -60,10 +61,25 @@ const ADMIN_NAV = [
     ]],
 ];
 
+const badge = (n) => (n > 99 ? '99+' : n);
+
+/** Cloche de la barre du haut, avec le nombre d'alertes non lues. */
+function NotificationBell({ className = '' }) {
+    const unread = usePage().props.unreadNotifications || 0;
+    return (
+        <Link href={route('seller.notifications.index')} aria-label={unread ? `Notifications, ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
+            className={`relative flex items-center justify-center rounded-full border border-black/10 text-[#141412] hover:border-black/30 ${className}`}>
+            <Bell className="h-[18px] w-[18px]" />
+            {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[11px] font-semibold tabular-nums text-white ring-2 ring-white">{badge(unread)}</span>}
+        </Link>
+    );
+}
+
 const isActive = (patterns) => patterns.some((p) => route().current(p));
 
 function NavLink({ label, name, Icon, patterns, onNavigate }) {
     const active = isActive(patterns);
+    const unread = usePage().props.unreadNotifications || 0;
     return (
         <Link href={route(name)} onClick={onNavigate}
             className={`group relative flex items-center gap-3 rounded-xl px-2 py-1.5 text-[14px] transition-colors ${active ? 'font-medium text-[#141412]' : 'text-[#5F5E58] hover:bg-[#F6F5F1] hover:text-[#141412]'}`}>
@@ -72,6 +88,7 @@ function NavLink({ label, name, Icon, patterns, onNavigate }) {
                 <Icon className="h-[17px] w-[17px]" />
             </span>
             <span className="relative truncate">{label}</span>
+            {name === 'seller.notifications.index' && unread > 0 && <span className="relative ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1.5 text-[11px] font-semibold tabular-nums text-white">{badge(unread)}</span>}
         </Link>
     );
 }
@@ -210,6 +227,7 @@ function TopBar({ user, store }) {
                         Ma boutique <ArrowUpRight className="h-4 w-4" />
                     </a>
                 )}
+                {user?.role === 'seller' && <NotificationBell className="h-9 w-9" />}
                 <Link href={route('profile.edit')} aria-label="Mon compte" title={user.name}
                     className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#F2F1EC] text-[13px] font-medium text-[#141412] ring-1 ring-black/[0.06] hover:ring-black/20">
                     {user.name.charAt(0).toUpperCase()}
@@ -227,6 +245,15 @@ export default function AuthenticatedLayout({ header, children }) {
     const [open, setOpen] = useState(false);
 
     useEffect(() => { if (pushKey) syncPush(auth.user.id, pushKey); }, [pushKey, auth.user.id]);
+
+    // Alerte reçue pendant que l'application est ouverte (message du service worker) : la cloche suit
+    useEffect(() => {
+        const sw = navigator.serviceWorker;
+        if (!sw || user?.role !== 'seller') return undefined;
+        const refresh = (e) => { if (e.data === 'notification') router.reload({ only: ['unreadNotifications', 'notifications'] }); };
+        sw.addEventListener('message', refresh);
+        return () => sw.removeEventListener('message', refresh);
+    }, [user?.role]);
 
     // Confirmations envoyées par le serveur après une action
     useEffect(() => {
@@ -251,9 +278,12 @@ export default function AuthenticatedLayout({ header, children }) {
                     </span>
                     <span className="text-[17px] font-semibold tracking-tight">Biolinko</span>
                 </Link>
-                <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu" className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10">
-                    <Menu className="h-5 w-5" />
-                </button>
+                <div className="flex items-center gap-2.5">
+                    {user?.role === 'seller' && <NotificationBell className="h-10 w-10" />}
+                    <button type="button" onClick={() => setOpen(true)} aria-label="Ouvrir le menu" className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10">
+                        <Menu className="h-5 w-5" />
+                    </button>
+                </div>
             </div>
 
             {/* Menu latéral fixe (ordinateur) */}

@@ -15,3 +15,4 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('subscriptions:renew')->hourly()->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('orders:remind-tomorrow')->timezone('Africa/Douala')->dailyAt('18:00')->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('baskets:renew')->hourly()->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [\App\Models\SellerNotification::class]])->daily();

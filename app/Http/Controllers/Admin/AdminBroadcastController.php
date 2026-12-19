@@ -44,8 +44,7 @@ class AdminBroadcastController extends Controller
 
         $news = Broadcast::KINDS[$data['kind']]['news'];
         $users = Broadcast::audience()->when(! $data['to_all'], fn ($q) => $q->whereKey($data['users']))->get();
-        $devices = PushSubscription::distinct()->pluck('user_id')->flip();
-        $push = $data['push'] && Push::enabled() ? $users->filter(fn ($u) => $devices->has($u->id)) : collect();
+        $push = $data['push'] ? $users : collect(); // onglet « Notifications », et téléphone pour ceux qui l'ont activé
         $mail = $data['mail'] ? $users->filter(fn ($u) => Broadcast::canMail($u, $news)) : collect();
         if ($push->isEmpty() && $mail->isEmpty()) {
             return back()->withErrors(['limite' => 'Aucun de ces vendeurs n’est joignable ainsi.']);

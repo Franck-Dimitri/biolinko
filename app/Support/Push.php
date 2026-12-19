@@ -6,6 +6,7 @@ use App\Jobs\SendPush;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\PushSubscription;
+use App\Models\SellerNotification;
 use App\Models\SellerVerification;
 use App\Models\User;
 use App\Models\Withdrawal;
@@ -28,6 +29,11 @@ class Push
     public static function to(?User $user, string $title, string $body, string $path, string $tag): void
     {
         try {
+            // Gardée dans l'onglet « Notifications », même sans téléphone inscrit (l'essai, lui, ne l'est pas)
+            if ($user && $tag !== 'test') {
+                SellerNotification::updateOrCreate(['user_id' => $user->id, 'tag' => $tag],
+                    ['title' => $title, 'body' => $body, 'url' => $path, 'read_at' => null, 'created_at' => now()]);
+            }
             if ($user && static::enabled() && PushSubscription::where('user_id', $user->id)->exists()) {
                 SendPush::dispatch($user->id, ['title' => $title, 'body' => $body, 'url' => $path, 'tag' => $tag])->afterCommit();
             }
