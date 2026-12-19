@@ -8,6 +8,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\ContentEncoding;
 use Minishlink\WebPush\Subscription;
@@ -38,6 +39,8 @@ class SendPush implements ShouldQueue
         }
         foreach ($push->flush() as $report) {
             if ($report->isSubscriptionExpired()) {
+                // Retenu : si le téléphone représente cette inscription morte, il doit en créer une neuve
+                Cache::put('push-dead:'.PushSubscription::hashOf($report->getEndpoint()), true, now()->addDays(90));
                 PushSubscription::where('endpoint_hash', PushSubscription::hashOf($report->getEndpoint()))->delete();
             } elseif (! $report->isSuccess()) {
                 Log::warning('Notification non remise', ['user_id' => $this->userId, 'err' => mb_substr($report->getReason(), 0, 200)]);

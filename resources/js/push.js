@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 /** Notifications de l'application sur cet appareil. */
+const OFF_KEY = 'biolinko:push-off'; // coupées par le vendeur : ne pas les remettre
 const toBytes = (key) => Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const supported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
@@ -21,20 +22,28 @@ export async function pushState() {
 /** À appeler depuis un toucher : le téléphone demande l'autorisation. */
 export async function enablePush(key) {
     if ((await Notification.requestPermission()) !== 'granted') return pushState();
+    await subscribe(key);
+    try { localStorage.removeItem(OFF_KEY); } catch { /* stockage indisponible */ }
+    return 'on';
+}
+
+async function subscribe(key) {
     const { pushManager } = await ready();
     const options = { userVisibleOnly: true, applicationServerKey: toBytes(key) };
+    const renew = async () => {
+        await (await pushManager.getSubscription())?.unsubscribe();
+        return pushManager.subscribe(options);
+    };
     let sub;
+    // Inscription faite avec une ancienne clé : on la remplace
+    try { sub = await pushManager.subscribe(options); } catch { sub = await renew(); }
     try {
-        sub = await pushManager.subscribe(options);
+        await save(sub);
     } catch (e) {
-        // Inscription faite avec une ancienne clé : on la remplace
-        const old = await pushManager.getSubscription();
-        if (!old) throw e;
-        await old.unsubscribe();
-        sub = await pushManager.subscribe(options);
+        // 410 : inscription morte chez Google ou Apple, il en faut une neuve
+        if (e.response?.status !== 410) throw e;
+        await save(await renew());
     }
-    await save(sub);
-    return 'on';
 }
 
 export async function disablePush() {
@@ -44,16 +53,17 @@ export async function disablePush() {
         await axios.delete(route('seller.push.destroy'), { data: { endpoint: sub.endpoint } });
         await sub.unsubscribe();
     }
+    try { localStorage.setItem(OFF_KEY, '1'); } catch { /* stockage indisponible */ }
     return 'off';
 }
 
 let synced = null;
-/** À l'ouverture : cet appareil, déjà autorisé, suit le compte connecté (après une déconnexion par exemple). */
-export async function syncPush(userId) {
+/** À l'ouverture : cet appareil, déjà autorisé, suit le compte connecté ; une inscription perdue est refaite. */
+export async function syncPush(userId, key) {
     if (synced === userId) return;
     synced = userId;
     try {
-        if ((await pushState()) !== 'on') return;
-        await save(await (await ready()).pushManager.getSubscription());
+        if (!supported() || Notification.permission !== 'granted' || localStorage.getItem(OFF_KEY)) return;
+        await subscribe(key);
     } catch { /* nouvel essai à la prochaine ouverture */ }
 }

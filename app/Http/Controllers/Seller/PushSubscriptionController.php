@@ -8,6 +8,7 @@ use App\Support\ManagedAccount;
 use App\Support\Push;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 
 /** Notifications de l'application : inscrire ou retirer cet appareil, envoyer un essai. */
@@ -33,6 +34,8 @@ class PushSubscriptionController extends Controller
         // Réponse directe : une redirection passerait pour une réussite côté téléphone
         abort_if($check->fails(), 422);
         $data = $check->validated();
+
+        abort_if(Cache::has('push-dead:'.PushSubscription::hashOf($data['endpoint'])), 410);
 
         // Téléphone déjà inscrit pour un autre compte : il suit celui qui est connecté
         PushSubscription::updateOrCreate(['endpoint_hash' => PushSubscription::hashOf($data['endpoint'])], [
