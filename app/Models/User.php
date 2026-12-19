@@ -96,6 +96,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'claimed_at' => 'datetime',
+            'news_opt_out_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'subscription_expires_at' => 'datetime',
             'auto_renew' => 'boolean',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Admin\AdminBroadcastController;
 use App\Http\Controllers\Admin\AdminCountryController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminManagedSellerController;
@@ -53,6 +54,7 @@ use App\Support\PlanIntent;
 use App\Support\Seo;
 use App\Support\StoreSlug;
 use App\Support\TemplateStats;
+use App\Http\Controllers\NewsOptOutController;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +83,12 @@ Route::middleware(['auth', 'verified'])->get('/dashboard', function (Request $re
 
     return redirect()->route('seller.dashboard');
 })->name('dashboard');
+
+// Désabonnement des nouveautés (lien signé des e-mails)
+Route::middleware('signed')->group(function () {
+    Route::get('/desabonnement/{user}', [NewsOptOutController::class, 'show'])->name('news.optout');
+    Route::post('/desabonnement/{user}', [NewsOptOutController::class, 'store'])->name('news.optout.store');
+});
 
 // 1. SUPER-ADMIN ROUTES (Prefix: /admin, Middleware: role:admin)
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->group(function () {
@@ -138,6 +146,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->group(fu
     // 8. Ventes & Transactions
     Route::get('/transactions', [AdminTransactionController::class, 'index'])->name('admin.transactions.index');
     Route::post('/transactions/{order}/refund', [AdminTransactionController::class, 'refund'])->middleware('throttle:10,1')->name('admin.transactions.refund');
+
+    // 8 bis. Messages aux vendeurs (notification, e-mail)
+    Route::get('/messages', [AdminBroadcastController::class, 'index'])->name('admin.messages.index');
+    Route::post('/messages', [AdminBroadcastController::class, 'store'])->middleware('throttle:10,1')->name('admin.messages.store');
+    Route::post('/messages/essai', [AdminBroadcastController::class, 'test'])->middleware('throttle:10,1')->name('admin.messages.test');
 
     // 9. Paramètres Plateforme & API
     Route::get('/settings', [AdminSettingController::class, 'index'])->name('admin.settings.index');

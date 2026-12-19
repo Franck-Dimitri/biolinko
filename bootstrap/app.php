@@ -42,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(except: [
+            'desabonnement/*', // lien signé, ouvert depuis une messagerie
             'api/webhooks/*',
             // Compteur d'ajouts au panier (envoyé par la vitrine avec navigator.sendBeacon)
             't/*',

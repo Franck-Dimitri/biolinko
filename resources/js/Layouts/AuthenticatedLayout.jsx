@@ -46,6 +46,7 @@ const ADMIN_NAV = [
         ['Produits', 'admin.products.index', Package, ['admin.products.*']],
         ['Programme pilote', 'admin.pilot.index', Rocket, ['admin.pilot.*']],
         ['Vérifications', 'admin.verifications.index', BadgeCheck, ['admin.verifications.*']],
+        ['Messages', 'admin.messages.index', Megaphone, ['admin.messages.*']],
         ['Signalements', 'admin.storeReports.index', Flag, ['admin.storeReports.*']],
     ]],
     ['Finance', [
@@ -225,7 +226,7 @@ export default function AuthenticatedLayout({ header, children }) {
     const store = usePage().props.store || user.store;
     const [open, setOpen] = useState(false);
 
-    useEffect(() => { if (pushKey) syncPush(auth.user.id); }, [pushKey, auth.user.id]);
+    useEffect(() => { if (pushKey) syncPush(auth.user.id, pushKey); }, [pushKey, auth.user.id]);
 
     // Confirmations envoyées par le serveur après une action
     useEffect(() => {
